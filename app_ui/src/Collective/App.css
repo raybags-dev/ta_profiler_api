@@ -1,0 +1,174 @@
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+.custom-height-scroll {
+  height: 30vh !important;
+  overflow-y: auto;
+}
+
+.custom-input:focus {
+  outline: none;
+  border: 1px solid #828181;
+  box-shadow: none;
+}
+
+.url-cell {
+  width: 35%;
+  word-break: break-all;
+  white-space: normal;
+}
+.url-cell a {
+  text-decoration: none;
+  color: #444444cc;
+}
+.url-cell a:hover {
+  text-decoration: underline;
+  color: unset;
+}
+
+input[type='checkbox']:focus,
+input[type='radio']:focus {
+  outline: none;
+  border: none;
+  box-shadow: none;
+}
+
+div,
+Table {
+  width: 100%;
+  overflow-x: hidden;
+}
+
+/* Notifications */
+.notification {
+  position: fixed;
+  bottom: 0.5px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px;
+  z-index: 1000;
+  text-align: center;
+  justify-content: center;
+  -webkit-animation: slideIn 0.1s forwards, slideOut 0.1s forwards 3s;
+  animation: slideIn 0.1s forwards, slideOut 0.1s forwards 3s;
+}
+
+.notification.primary {
+  background-color: #87baf0;
+  color: #fff;
+}
+
+.notification.secondary {
+  background-color: #6c757d;
+  color: #fff;
+}
+
+.notification.success {
+  background-color: #28a745;
+  color: #fff;
+}
+
+.notification.danger {
+  background-color: #fc6f7d;
+  color: #fff;
+}
+
+.notification.warning {
+  background-color: #ffc107;
+  color: #212529;
+}
+
+.notification.info {
+  background-color: #17a2b8;
+  color: #fff;
+}
+
+.notification.light {
+  background-color: #f8f9fa;
+  color: #212529;
+}
+
+.notification.dark {
+  background-color: #343a40;
+  color: #fff;
+}
+
+.close {
+  position: absolute;
+  top: 5px;
+  right: 10px;
+  color: inherit;
+  cursor: pointer;
+}
+
+@-webkit-keyframes slideIn {
+  from {
+    transform: translateX(-50%) translateY(100%);
+  }
+  to {
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+@keyframes slideIn {
+  from {
+    transform: translateX(-50%) translateY(100%);
+  }
+  to {
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+@-webkit-keyframes slideOut {
+  from {
+    transform: translateX(-50%) translateY(0);
+  }
+  to {
+    transform: translateX(-50%) translateY(100%);
+  }
+}
+
+@keyframes slideOut {
+  from {
+    transform: translateX(-50%) translateY(0);
+  }
+  to {
+    transform: translateX(-50%) translateY(150%);
+  }
+}
+
+/* SpinnerModule.css */
+.spinner-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: rgba(224, 223, 223, 0.2);
+  -webkit-backdrop-filter: blur(1px);
+  backdrop-filter: blur(.2px);
+  z-index: 1000;
+}
+
+.spinner-border {
+  width: 3rem;
+  height: 3rem;
+}
+
+.action-btn {
+  display: flex;
+  margin: 3px auto;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.property-url-container {
+  max-height: 20vh;
+  overflow-y: auto;
+}

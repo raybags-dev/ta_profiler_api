@@ -1,0 +1,25 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    platform: linux/arm64
+    ports:
+      - "5001:5001"
+    environment:
+      NODE_ENV: production
+      PROXY_ENDPOINT: ${PROXY_ENDPOINT}
+      AUTH_ENCRYPTION_KEY: ${AUTH_ENCRYPTION_KEY}
+    volumes:
+      - ./customProfile:/app/customProfile
+      - ./localData:/app/localData
+      - ./logs:/app/logs
+      - ./screenshots:/app/screenshots
+
+  ui:
+    build:
+      context: .
+      dockerfile: Dockerfile.ui
+    platform: linux/arm64
+    ports:
+      - "3000:80"

@@ -1,0 +1,11 @@
+node_modules
+logs
+localData
+.env
+_customX_*
+customProfile
+app_ui/node_modules
+
+# database files
+*.sqlite
+**/*.sqlite

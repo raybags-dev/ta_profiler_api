@@ -1,0 +1,6 @@
+.custom-modal .modal-body {
+  max-height: 600px;
+  overflow-y: auto;
+  text-wrap: wrap !important;
+  color: rgb(88, 87, 87);
+}
