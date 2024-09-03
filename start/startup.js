@@ -15,7 +15,7 @@ async function starterLogger (port) {
     const memoryUsage = process.memoryUsage()
     const currentMemory =
       Math.round((memoryUsage.heapUsed / 1024 / 1024) * 100) / 100
-    const currentTime = new Date().toLocaleString()
+    const currentTime = new Date().toISOString()
     const environment = process.env.NODE_ENV || 'development'
     const currentUser = process.env.USER || 'guest_user'
 
