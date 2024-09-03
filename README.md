@@ -1,11 +1,6 @@
 # ta_profiler_api
 crawler api for scraping and building trip-advisor profiles leads
 
-# T-A-CRAWLER
-crawler api for scraping and building trip-advisor profiles leads.
-
-# Setup Guide
-
 ## Prerequisite 
 1. Runtime environment: `NodeJs`
 2. Framework: `express`
