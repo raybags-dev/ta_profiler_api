@@ -1,16 +1,11 @@
-# Use a Node.js image with a minimal base for smaller image size
-FROM node:16.18.0-alpine
+FROM node:20-alpine
 
-# Set the working directory inside the container
 WORKDIR /app
 
-# Copy the entrypoint script to the container and make it executable
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
-# Expose ports (make sure these ports match the ones you intend to use)
 EXPOSE 5002
 EXPOSE 3000
 
-# Define the command to run the entrypoint script
 CMD ["/entrypoint.sh"]

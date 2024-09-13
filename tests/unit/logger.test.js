@@ -1,6 +1,7 @@
-const fs = require('fs').promises
-const path = require('path')
-const { logger } = require('../../tools/logger.js')
+const { path, fsPromises } = require('../../src/modules/nativeModules.js')
+
+const { toolRegistry } = require('../../tools/toolRegistry.js')
+const { logger } = toolRegistry
 
 describe('logger function', () => {
   const logsDirectory = 'logs'
@@ -13,7 +14,7 @@ describe('logger function', () => {
 
   beforeAll(async () => {
     try {
-      await fs.mkdir(logsDirectory)
+      await fsPromises.mkdir(logsDirectory)
     } catch (err) {
       if (err.code !== 'EEXIST') {
         throw err
@@ -22,19 +23,19 @@ describe('logger function', () => {
   })
 
   it('should log messages to console and files (info)', async () => {
-    await fs.truncate(logFilePaths.info, 0)
+    await fsPromises.truncate(logFilePaths.info, 0)
     const message = 'Test log message for info level'
     const logLevel = 'info'
 
     await logger(message, logLevel)
 
-    const logContent = await fs.readFile(logFilePaths.info, 'utf8')
+    const logContent = await fsPromises.readFile(logFilePaths.info, 'utf8')
     const regex = new RegExp(message)
     expect(regex.test(logContent)).toBe(true)
   })
 
   it('should log messages to console and files (warn)', async () => {
-    await fs.truncate(logFilePaths.warn, 0)
+    await fsPromises.truncate(logFilePaths.warn, 0)
     const message = 'Test log message for warn level'
     const logLevel = 'warn'
 
@@ -44,7 +45,7 @@ describe('logger function', () => {
   })
 
   it('should log messages to console and files (error)', async () => {
-    await fs.truncate(logFilePaths.error, 0)
+    await fsPromises.truncate(logFilePaths.error, 0)
     const message = 'Test log message for error level'
     const logLevel = 'error'
 
@@ -52,7 +53,7 @@ describe('logger function', () => {
     await logger(message, logLevel)
 
     // Check if the error log file contains the logged message
-    const logContent = await fs.readFile(logFilePaths.error, 'utf8')
+    const logContent = await fsPromises.readFile(logFilePaths.error, 'utf8')
     const regex = new RegExp(message)
     expect(regex.test(logContent)).toBeFalsy
   })

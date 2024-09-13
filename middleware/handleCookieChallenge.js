@@ -1,4 +1,6 @@
-const { devLogger } = require('../tools/devLogger.js')
+const { toolRegistry } = require('../tools/toolRegistry.js')
+const { devLogger } = toolRegistry
+
 async function acceptCookiesMiddleware (page) {
   try {
     await page.waitForSelector('button#L2AGLb', { timeout: 5000 })

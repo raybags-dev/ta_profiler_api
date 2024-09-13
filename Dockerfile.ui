@@ -1,4 +1,5 @@
-FROM node:16.18.0-alpine AS build
+# Use an official Node 20 runtime as a parent image
+FROM node:20-alpine AS build
 
 WORKDIR /app
 

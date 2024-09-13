@@ -125,7 +125,7 @@ export const ProfileTableRow = ({ url, index, jsonContainerRef }) => {
 
     try {
       await axiosClient.post(
-        'http://localhost:5001/saleforce/api/v1/collect-ta-property-profiles',
+        'http://localhost:5002/saleforce/api/v1/collect-ta-property-profiles',
         {
           save_to_fs: true,
           save_to_cloud: false
@@ -155,7 +155,7 @@ export const ProfileTableRow = ({ url, index, jsonContainerRef }) => {
 
     try {
       const response = await axiosClient.post(
-        'http://localhost:5001/saleforce/api/v1/get-collected-profiles',
+        'http://localhost:5002/saleforce/api/v1/get-collected-profiles',
         {
           save_to_fs: true,
           save_to_cloud: false,

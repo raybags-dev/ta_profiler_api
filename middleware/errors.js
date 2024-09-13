@@ -1,4 +1,6 @@
-const { logger } = require('../tools/logger.js')
+const { toolRegistry } = require('../tools/toolRegistry.js')
+const { logger } = toolRegistry
+
 function asyncMiddleware (handler) {
   if (typeof handler !== 'function') {
     throw new Error('asyncMiddleware: handler must be a function')

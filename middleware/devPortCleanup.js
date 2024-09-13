@@ -1,6 +1,7 @@
-const { exec } = require('child_process')
-const { promisify } = require('util')
-const { devLogger } = require('../tools/devLogger.js')
+const { promisify, exec } = require('../src/modules/nativeModules.js')
+
+const { toolRegistry } = require('../tools/toolRegistry.js')
+const { devLogger } = toolRegistry
 
 const execPromise = promisify(exec)
 
@@ -12,15 +13,14 @@ async function clearDevPort (port) {
     )
 
     if (stderr) {
-      devLogger(`Error killing process on port ${port}: ${stderr}`, 'error')
       throw new Error(`Could not kill process on port ${port}`)
     }
     devLogger(`Successfully cleared port ${port}`, 'info')
   } catch (error) {
-    devLogger(
-      `Error checking or killing port ${port}: ${error.message}`,
-      'error'
-    )
+    if (error.message.includes('Could not kill process on port null')) {
+      return devLogger(`Port unset`, 'error')
+    }
+    devLogger(`Error in <clearDevPort>: ${error}`, 'error')
     throw error
   }
 }

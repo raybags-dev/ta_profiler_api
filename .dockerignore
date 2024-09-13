@@ -4,6 +4,7 @@ localData
 .env
 _customX_*
 customProfile
+screenshots
 app_ui/node_modules
 
 # database files

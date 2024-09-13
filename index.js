@@ -1,7 +1,9 @@
-const express = require('express')
-const cors = require('cors')
-const morgan = require('morgan')
-const bodyParser = require('body-parser')
+const {
+  express,
+  cors,
+  morgan,
+  bodyParser
+} = require('./src/modules/nativeModules.js')
 
 const startUp = require('./start/startup.js')
 const routesHandler = require('./src/compilers/routesCompile.js')
