@@ -1,6 +1,7 @@
-const fs = require('fs').promises
-const path = require('path')
-const { devLogger } = require('../tools/devLogger.js')
+const { fsPromises, path } = require('../src/modules/nativeModules.js')
+
+const { toolRegistry } = require('../tools/toolRegistry.js')
+const { devLogger } = toolRegistry
 
 // Helper function to validate and prepare configurations
 async function validateAndPrepareConfigs (configs) {
@@ -95,7 +96,7 @@ async function validateAndSaveConfigs (configs) {
 
     validatedConfigs.headless_custom_profile = 'customProfile'
 
-    await fs.writeFile(
+    await fsPromises.writeFile(
       configFilePath,
       JSON.stringify(validatedConfigs, null, 2),
       'utf-8'

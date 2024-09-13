@@ -1,11 +1,11 @@
-const axios = require('axios')
+const { axios } = require('../../src/modules/nativeModules.js')
 
 const {
   generateHotelId,
   getLocationDetails,
   flattenObject,
   decodeEncodedString
-} = require('../../src/utils/utilities.js')
+} = require('../../src/utils/utilities.js').utilityRegistry
 
 describe('generateHotelId function', () => {
   it('should return a formatted hotel ID from a valid URL', () => {

@@ -1,19 +1,24 @@
-const fs = require('fs').promises
-const cheerio = require('cheerio')
-const PQueuePromise = import('p-queue')
-const { generateUUID } = require('../../tools/uuidGen.js')
-const { loadEndpoints } = require('../../tools/utility_funcs.js')
-const { logger } = require('../../tools/logger.js')
-const { devLogger } = require('../../tools/devLogger.js')
-const { handleScreenshots } = require('../../tools/utility_funcs.js')
+const { cheerio, PQueuePromise } = require('../modules/nativeModules.js')
+
+const { toolRegistry } = require('../../tools/toolRegistry.js')
+const {
+  loadEndpoints,
+  handleScreenshots,
+  generateUUID,
+  logger,
+  devLogger,
+  pageNavigator
+} = toolRegistry
+
 const {
   setupBrowserWithProxy,
   shouldStop,
   clearStopSignal
 } = require('../proxy/proxy.js')
-const { saveData } = require('../../src/storage/storage_gcp.js')
+const { saveData } = require('../storage/storageHandler.js')
 const { handleExceptions } = require('../../middleware/errors.js')
 const { loadConfigs } = require('../../configurations/ochestrator.js')
+
 const {
   findTotal,
   hasAmenity,
@@ -39,13 +44,14 @@ const {
   extarctPropertyAmenities,
   filterAvailableAmenities,
   currentPropertyUnderProcession
-} = require('../utils/utilities.js')
+} = require('../utils/utilities.js').utilityRegistry
 
 const { HEADERS } = require('../../headers/headers.js')
 const { singleTA_propertyHeaders } = HEADERS
 
 const maxRetryAttempts = 3
-const pagesPerInterval = 5
+const pagesPerInterval = 10
+const customConcurrency = 10
 // MAIN PROFILE PROCESSOR HANDLER
 async function collectSingleTripAdvisorData () {
   clearStopSignal()
@@ -54,9 +60,7 @@ async function collectSingleTripAdvisorData () {
 
   // tracking of open browsers
   const openBrowsers = []
-  // renew browser
   let isNewBrowserNeeded = true
-  // depth
   let depth = profile_count_depth
 
   try {
@@ -82,7 +86,7 @@ async function collectSingleTripAdvisorData () {
     }
 
     const PQueue = (await PQueuePromise).default
-    const queue = new PQueue({ concurrency: 6 })
+    const queue = new PQueue({ concurrency: customConcurrency })
 
     for (let i = 0; i < urlArray.length; i += pagesPerInterval) {
       if (shouldStop()) {
@@ -114,10 +118,7 @@ async function collectSingleTripAdvisorData () {
               currentPropertyUnderProcession(url)
 
               const page = await browser.newPage()
-
               await page.setExtraHTTPHeaders(singleTA_propertyHeaders)
-              await page.setViewport({ width: 1366, height: 768 })
-
               const result = await processPageWithBrowser(
                 page,
                 browser,
@@ -150,25 +151,40 @@ async function collectSingleTripAdvisorData () {
 
     await queue.onIdle()
 
-    logger(`All property profiles have been collected successfully.`, 'info')
+    logger(`Request processed completed.`, 'info')
 
     return {
       status: 'success',
       message: 'All profiles have been collected and saved'
     }
   } catch (error) {
-    let errMsg = `Cannot destructure property 'data' of`
-    if (error.message.includes(errMsg)) {
+    let testMsg = `Cannot destructure property 'data' of`
+    let testMsg1 = `Navigating frame was detached`
+    let testMsg2 = `Waiting for selector`
+    let testMsg3 = `Connection closed`
+    let testMsg4 = `TargetCloseError: Protocol error`
+    if (error.message.includes(testMsg)) {
       throw new Error('Property endpoints required')
     }
+    if (error.message.includes(testMsg1) || error.message.includes(testMsg2)) {
+      devLogger(`STOP signal received - request process stopped`, 'warn')
+      return { isDone: false, data: [], error: null }
+    }
+    if (error.message.includes(testMsg3)) {
+      devLogger(`STOP signal received - no browser instance running`, 'warn')
+      return { isDone: false, data: [], error: null }
+    }
 
-    devLogger(`Error: ${error.message}`, 'error')
-    // **** BREAKPOINT*****
     await closeBrowsers(openBrowsers)
 
+    if (error.message.includes(testMsg4)) {
+      devLogger(`STOP signal received - request process stopped`, 'warn')
+      return { isDone: false, data: [], error: null }
+    }
+    console.log(error)
     return {
       status: 'error',
-      message: error.message
+      message: error?.message
     }
   }
 }
@@ -184,19 +200,15 @@ async function processPageWithBrowser (
   try {
     const { save_to_fs, save_to_cloud, save_to_db } = configuration
 
-    const randomDelay = () =>
-      Math.floor(Math.random() * (90000 - 70000 + 1)) + 70000
-
-    const response = await page.goto(property_url, {
-      waitUntil: 'networkidle2',
-      timeout: randomDelay
-    })
-
+    const response = await pageNavigator(page, property_url)
     const statusCode = response.status()
 
     if (statusCode === 403) {
       await handleScreenshots(page, 'blocked')
-      devLogger(`you have been blocked by the client.`, 'warn')
+      devLogger(
+        `CAPTCHA detected or you have been blocked by the client.`,
+        'warn'
+      )
       return
     }
 
@@ -250,8 +262,22 @@ async function processPageWithBrowser (
 
     return { success: true }
   } catch (e) {
-    if (error.name === 'TimeoutError') {
+    let errMsg1 = 'Navigating frame was detached'
+    let errMsg2 = 'Waiting for selector'
+
+    if (e.name === 'TimeoutError') {
       await handleScreenshots(page, 'captcha')
+    }
+    if (
+      e.name === 'TargetCloseError' ||
+      e.message.includes(errMsg1) ||
+      e.message.includes(errMsg2)
+    ) {
+      devLogger(
+        `STOP signal received - request process stopped, all browsers and open pages closed`,
+        'warn'
+      )
+      return { success: false }
     }
     devLogger(`Error processing ${property_url}: ${e.message}`, 'info')
     return { success: false }

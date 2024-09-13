@@ -1,5 +1,7 @@
-const { v4: uuidv4 } = require('uuid')
-const { generateUUID } = require('../../tools/uuidGen.js')
+const { uuidv4 } = require('../../src/modules/nativeModules.js')
+
+const { toolRegistry } = require('../../tools/toolRegistry.js')
+const { generateUUID } = toolRegistry
 
 jest.mock('uuid', () => ({ v4: jest.fn() }))
 

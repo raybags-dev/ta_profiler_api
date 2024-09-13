@@ -1,7 +1,9 @@
-const puppeteer = require('puppeteer-extra')
-const stealthPlugin = require('puppeteer-extra-plugin-stealth')
-const fs = require('fs/promises')
-const path = require('path')
+const {
+  path,
+  fsPromises,
+  puppeteerExtra
+} = require('../../src/modules/nativeModules.js')
+
 const {
   handleSingletonLock,
   createPuppeteerProfileFolder,
@@ -31,13 +33,13 @@ describe('Proxy Module', () => {
       //const customFolder = 'test-folder'
       const singletonLockPath = path.join(custom_folder, 'SingletonLock')
 
-      fs.access = jest.fn().mockResolvedValue()
-      fs.unlink = jest.fn().mockResolvedValue()
+      fsPromises.access = jest.fn().mockResolvedValue()
+      fsPromises.unlink = jest.fn().mockResolvedValue()
 
       const result = await handleSingletonLock(custom_folder)
 
-      expect(fs.access).toHaveBeenCalledWith(singletonLockPath)
-      expect(fs.unlink).toHaveBeenCalledWith(singletonLockPath)
+      expect(fsPromises.access).toHaveBeenCalledWith(singletonLockPath)
+      expect(fsPromises.unlink).toHaveBeenCalledWith(singletonLockPath)
       expect(result).toBe(true)
     })
 
@@ -45,11 +47,11 @@ describe('Proxy Module', () => {
       //const customFolder = 'test-folder'
       const singletonLockPath = path.join(custom_folder, 'SingletonLock')
 
-      fs.access = jest.fn().mockRejectedValue({ code: 'ENOENT' })
+      fsPromises.access = jest.fn().mockRejectedValue({ code: 'ENOENT' })
 
       const result = await handleSingletonLock(custom_folder)
 
-      expect(fs.access).toHaveBeenCalledWith(singletonLockPath)
+      expect(fsPromises.access).toHaveBeenCalledWith(singletonLockPath)
       expect(result).toBe(false)
     })
   })
@@ -61,12 +63,12 @@ describe('Proxy Module', () => {
         headless_custom_profile: custom_folder
       })
 
-      fs.mkdir.mockResolvedValue()
-      fs.writeFile.mockResolvedValue()
-      fs.chmod.mockResolvedValue()
+      fsPromises.mkdir.mockResolvedValue()
+      fsPromises.writeFile.mockResolvedValue()
+      fsPromises.chmod.mockResolvedValue()
 
       // Mocking Puppeteer launch
-      puppeteer.launch.mockResolvedValue({
+      puppeteerExtra.launch.mockResolvedValue({
         newPage: jest.fn().mockResolvedValue({
           setUserAgent: jest.fn().mockResolvedValue(),
           setViewport: jest.fn().mockResolvedValue(),
@@ -95,10 +97,10 @@ describe('Proxy Module', () => {
         headless_mode: true,
         headless_custom_profile: custom_folder
       })
-      fs.mkdir.mockResolvedValue()
-      fs.writeFile.mockResolvedValue()
-      fs.chmod.mockResolvedValue()
-      puppeteer.launch.mockResolvedValue({
+      fsPromises.mkdir.mockResolvedValue()
+      fsPromises.writeFile.mockResolvedValue()
+      fsPromises.chmod.mockResolvedValue()
+      puppeteerExtra.launch.mockResolvedValue({
         close: jest.fn().mockResolvedValue()
       })
 
@@ -113,10 +115,10 @@ describe('Proxy Module', () => {
         headless_mode: true,
         headless_custom_profile: custom_folder
       })
-      fs.mkdir.mockResolvedValue()
-      fs.writeFile.mockResolvedValue()
-      fs.chmod.mockResolvedValue()
-      puppeteer.launch.mockResolvedValue({
+      fsPromises.mkdir.mockResolvedValue()
+      fsPromises.writeFile.mockResolvedValue()
+      fsPromises.chmod.mockResolvedValue()
+      puppeteerExtra.launch.mockResolvedValue({
         close: jest.fn().mockResolvedValue()
       })
 
@@ -131,8 +133,8 @@ describe('Proxy Module', () => {
         headless_mode: true,
         headless_custom_profile: custom_folder
       })
-      fs.mkdir.mockRejectedValue(new Error('Error creating folder'))
-      puppeteer.launch.mockResolvedValue({
+      fsPromises.mkdir.mockRejectedValue(new Error('Error creating folder'))
+      puppeteerExtra.launch.mockResolvedValue({
         close: jest.fn().mockResolvedValue()
       })
 

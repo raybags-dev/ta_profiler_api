@@ -1,19 +1,22 @@
-const puppeteer = require('puppeteer-extra')
-const fs = require('fs/promises')
-const path = require('path')
-const os = require('os')
+const {
+  puppeteerExtra,
+  fsPromises,
+  path
+} = require('../modules/nativeModules.js')
+
+const { toolRegistry } = require('../../tools/toolRegistry.js')
+const { logger, devLogger, pageNavigator } = toolRegistry
 
 const stealthPlugin = require('puppeteer-extra-plugin-stealth')
 const { existsSync } = require('fs')
-const { logger } = require('../../tools/logger.js')
 const { handleExceptions } = require('../../middleware/errors.js')
 const { loadConfigs } = require('../../configurations/ochestrator.js')
-const { devLogger } = require('../../tools/devLogger.js')
+const { error } = require('console')
 
 require('dotenv').config()
 const { PROXY_ENDPOINT, NODE_ENV } = process.env
 
-puppeteer.use(
+puppeteerExtra.use(
   stealthPlugin({
     showConsole: true,
     blockAds: false,
@@ -21,18 +24,18 @@ puppeteer.use(
   })
 )
 
-const isProduction = NODE_ENV === 'production'
-const executablePath =
-  process.env.PUPPETEER_EXECUTABLE_PATH || '/usr/bin/chromium-browser'
-
 let browserInstance = null
 let stopSignal = false
+
+const isProduction = NODE_ENV === 'production'
+const executablePath =
+  process.env.PUPPETEER_EXECUTABLE_PATH || '/usr/bin/chromium'
 
 async function setupBrowserWithProxy (
   useProxy = false,
   isNewBrowserNeeded = false
 ) {
-  // load configs
+  // Load configs
   let configs = await handleExceptions(loadConfigs)()
   let headless_mode = configs.headless_mode
   let customFolderName = configs.headless_custom_profile
@@ -43,7 +46,8 @@ async function setupBrowserWithProxy (
     args: [
       '--no-sandbox',
       '--disable-setuid-sandbox',
-      '--disable-dev-shm-usage'
+      '--disable-dev-shm-usage',
+      '--window-size=1920,1080'
     ]
   }
 
@@ -60,46 +64,60 @@ async function setupBrowserWithProxy (
         'Failed to create custom folder!\nProfile directory does not exist.'
       )
     }
+
     options.userDataDir = foldername
+
+    const isLockCleared = await handleSingletonLock(foldername)
+    if (!isLockCleared) {
+      throw new Error('Failed to clear SingletonLock file.')
+    }
 
     if (useProxy) {
       if (!PROXY_ENDPOINT || PROXY_ENDPOINT === undefined) {
         throw new Error(
-          'proxy endpoint unresolved. Make sure the proxy server endpoint is availabe!'
+          'proxy endpoint unresolved. Make sure the proxy server endpoint is available!'
         )
       }
-      options.proxy = PROXY_ENDPOINT
     }
 
     if (isNewBrowserNeeded || !browserInstance) {
       isNewBrowserNeeded = false
-      const browser = await puppeteer.launch(options)
+      const browser = await puppeteerExtra.launch(options)
+
+      const browserPath = browser.process().spawnfile
+      console.log('>>>>>>>>>>>> Chromium path:', browserPath, '<<<<<<<<<<<<')
+
       browserInstance = browser
       return browser
     }
+
     return undefined
   } catch (error) {
-    let isBrowserReady = await handleSingletonLock(customFolderName)
-    if (!isBrowserReady) logger('browser ready')
-    logger(`Setting up browser with proxy: ${error.message}`, 'error')
+    if (error.message.includes('Target closed')) {
+      devLogger(
+        `STOP signal received but Navigating frame was detached incorrectly.`,
+        'warn'
+      )
+    }
 
-    // cleanup incase of a singleton error
-    let isSingleton = error.message?.includes(
+    logger(`Setting up browser with proxy: ${error.message}`, 'error')
+    let isSingletonError = error.message?.includes(
       'Failed to launch the browser process'
     )
-    if (isSingleton) {
-      let logMsg = `Singleton: Browser integrity compromised - sanitizing  in progress...`
+    if (isSingletonError) {
+      let logMsg = `Singleton: Browser integrity compromised - sanitizing in progress...`
 
       devLogger(logMsg, 'warn')
       logger(error.message, 'error')
 
+      await handleSingletonLock(customFolderName)
       return await createPuppeteerProfileFolder()
     }
 
     if (!useProxy) {
       logger(`Falling back to local browser instance...`, 'warning')
       options.userDataDir = customFolderName
-      return puppeteer.launch(options)
+      return puppeteerExtra.launch(options)
     } else {
       return null
     }
@@ -123,7 +141,7 @@ async function createPuppeteerProfileFolder () {
       return { state: true, foldername: customFolderName }
     }
 
-    await fs.mkdir(customFolderName, { recursive: true, mode: 0o755 })
+    await fsPromises.mkdir(customFolderName, { recursive: true, mode: 0o755 })
 
     const subdirectories = [
       'Default',
@@ -134,22 +152,22 @@ async function createPuppeteerProfileFolder () {
 
     for (const subdir of subdirectories) {
       const subdirectoryPath = path.join(customFolderName, subdir)
-      await fs.mkdir(subdirectoryPath, { recursive: true })
+      await fsPromises.mkdir(subdirectoryPath, { recursive: true })
 
       if (subdir === 'Default') {
         const preferencesContent =
           '{ "intl": { "accept_languages": "en-US,en" } }'
         const preferencesFilePath = path.join(subdirectoryPath, 'Preferences')
-        await fs.writeFile(preferencesFilePath, preferencesContent)
+        await fsPromises.writeFile(preferencesFilePath, preferencesContent)
       } else if (subdir === 'Default/Cookies') {
         const cookiesFilePath = path.join(subdirectoryPath, 'Cookies')
-        await fs.writeFile(cookiesFilePath, '')
+        await fsPromises.writeFile(cookiesFilePath, '')
       }
     }
 
-    await fs.chmod(customFolderName, 0o755)
+    await fsPromises.chmod(customFolderName, 0o755)
 
-    browser = await puppeteer.launch({
+    browser = await puppeteerExtra.launch({
       headless: headless_mode && headless_mode,
       userDataDir: path.resolve(customFolderName),
       args: ['--no-sandbox', '--disable-setuid-sandbox']
@@ -179,18 +197,18 @@ async function puppeteerCleanup (newFolderName) {
   const folderContents = ['Default', 'GraphiteDawnCache']
 
   try {
-    const entries = await fs.readdir(basePath, { withFileTypes: true })
+    const entries = await fsPromises.readdir(basePath, { withFileTypes: true })
     for (const entry of entries) {
       if (entry.isDirectory() && entry.name !== newFolderName) {
         const folderPath = path.join(basePath, entry.name)
-        const files = await fs.readdir(folderPath)
+        const files = await fsPromises.readdir(folderPath)
 
         const containsRequiredFiles = folderContents.some(content =>
           files.includes(content)
         )
 
         if (containsRequiredFiles) {
-          await fs.rm(folderPath, { recursive: true, force: true })
+          await fsPromises.rm(folderPath, { recursive: true, force: true })
           devLogger(`Cleaning up headless browser profile...`, 'info')
           return
         }
@@ -203,43 +221,77 @@ async function puppeteerCleanup (newFolderName) {
 
 async function handleSingletonLock (customFolder) {
   const singletonLockPath = path.join(customFolder, 'SingletonLock')
+  const retryLimit = 3
+  let attempts = 0
 
-  try {
-    await fs.access(singletonLockPath)
-    logger('Profile lock file exists. Attempting to delete...')
-    await fs.unlink(singletonLockPath)
-    logger('Lock file removed.', 'info')
-    return true
-  } catch (error) {
-    if (error.code === 'ENOENT') {
-      return false
-    } else {
-      devLogger(`Failed to delete lock file: ${error.message}`, 'error')
-      return console.warn(`Failed to delete lock file: ${error.message}`)
+  while (attempts < retryLimit) {
+    try {
+      await fsPromises.access(singletonLockPath)
+      logger('Profile lock file exists. Attempting to delete...')
+
+      await fsPromises.chmod(singletonLockPath, 0o666)
+
+      await fsPromises.unlink(singletonLockPath)
+      logger('Lock file removed successfully.', 'info')
+      return true
+    } catch (error) {
+      attempts++
+      if (error.code === 'ENOENT') {
+        return true
+      } else {
+        logger(
+          `Failed to delete lock file: ${error.message}. Attempt ${attempts} of ${retryLimit}.`,
+          'error'
+        )
+        if (attempts >= retryLimit) {
+          devLogger(
+            `Failed to delete lock file after ${retryLimit} attempts. Aborting...`,
+            'error'
+          )
+          return false
+        }
+        await new Promise(res => setTimeout(res, 1000))
+      }
     }
   }
 }
 
 async function testBrowserIntegrity (browser) {
   try {
-    devLogger('\n> Testing browser integrity...', 'info')
+    devLogger(`Testing browser integrity....`, 'info')
+    devLogger(`Visiting https://example.com ....`, 'info')
 
     const page = await browser.newPage()
-    await page.setUserAgent(
-      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36'
-    )
-    devLogger('Visiting https://example.com', 'info')
-    await page.setViewport({ width: 1366, height: 768 })
-    await page.goto('https://example.com')
-
-    await new Promise(resolve => setTimeout(resolve, 1000))
+    const url = 'https://example.com'
+    await pageNavigator(page, url)
 
     const pageTitle = await page.title()
+    const infoString = await page.evaluate(() => {
+      const anchor = Array.from(document.querySelectorAll('a')).find(a =>
+        a.textContent.includes('More information...')
+      )
+
+      return anchor
+        ? `For more info visit: ${anchor.getAttribute('href')}`
+        : 'Information not found'
+    })
+    const paragraph = await page.evaluate(() => {
+      const bodyText = document.querySelectorAll('p')
+      return Array.from(bodyText).map(p => p.textContent)
+    })
+
     devLogger(`Page title: ${pageTitle}`, 'info')
+    devLogger(`Page body: ${paragraph}`, 'info')
+    devLogger(`${infoString}`, 'info')
 
     await browser.close()
     devLogger('Browser integrity established!', 'info')
-    return { status: true, test_page_title: pageTitle }
+    return {
+      status: true,
+      test_page_title: pageTitle,
+      page_body: paragraph,
+      more_info: infoString
+    }
   } catch (e) {
     devLogger(`Error during browser integrity test: ${e.message}`, 'error')
     await browser.close()

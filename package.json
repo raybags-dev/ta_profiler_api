@@ -1,14 +1,14 @@
 {
   "name": "trip-advisor-crawler",
   "version": "1.0.1",
-  "description": "ta-profiler-api",
+  "description": "trip-advisor-api",
   "main": "index.js",
   "type": "commonjs",
   "directories": {
     "test": "tests"
   },
   "scripts": {
-    "dev-start": "nodemon  index.js",
+    "dev_start": "nodemon index.js",
     "dev-start-all": "concurrently \"npm run dev-start\" \"npm run client-start\"",
     "client-start": "cd app_ui && npm start",
     "test": "jest --verbose --coverage",
@@ -18,7 +18,7 @@
     "start": "node index.js"
   },
   "engines": {
-    "node": ">=16.18.0"
+    "node": ">=20.16.0"
   },
   "keywords": [],
   "author": "",
@@ -28,7 +28,6 @@
     "@types/jest": "^29.5.12",
     "archiver": "^6.0.1",
     "axios": "^1.4.0",
-    "chalk": "^5.3.0",
     "cheerio": "^1.0.0-rc.12",
     "cors": "^2.8.5",
     "crypto": "^1.0.1",
@@ -45,9 +44,10 @@
     "jsonwebtoken": "^9.0.2",
     "morgan": "^1.10.0",
     "node-fetch": "^3.3.1",
+    "nodemon": "^3.1.4",
     "p-queue": "^8.0.1",
     "p-retry": "^6.1.0",
-    "puppeteer": "^22.12.0",
+    "puppeteer": "^22.15.0",
     "puppeteer-extra": "^3.3.6",
     "puppeteer-extra-plugin-stealth": "^2.11.2",
     "sqlite3": "^5.1.7",
@@ -55,8 +55,7 @@
     "tesseract.js": "^5.0.5",
     "ts-jest": "^29.1.2",
     "uuid": "^9.0.1",
-    "winston": "^3.11.0",
-    "zlib": "^1.0.5"
+    "winston": "^3.11.0"
   },
   "devDependencies": {
     "@babel/core": "^7.24.5",
@@ -64,7 +63,6 @@
     "@babel/preset-env": "^7.24.5",
     "@babel/preset-react": "^7.24.7",
     "babel-jest": "^29.7.0",
-    "concurrently": "^8.2.2",
-    "nodemon": "^3.0.3"
+    "concurrently": "^8.2.2"
   }
 }

@@ -1,8 +1,14 @@
 const { clearDevPort } = require('../middleware/devPortCleanup.js')
-const { ensureFilesExist } = require('../tools/handleDataFiles.js')
+
+const { toolRegistry } = require('../tools/toolRegistry.js')
+const {
+  devLogger,
+  checkAuthExists,
+  ensureFilesExist,
+  confirmFolderPermissions
+} = toolRegistry
+
 const { createPuppeteerProfileFolder } = require('../src/proxy/proxy.js')
-const { checkAuthExists } = require('../tools/secretsProcessor.js')
-const { devLogger } = require('../tools/devLogger.js')
 const { loadConfigs } = require('../configurations/ochestrator.js')
 const { handleExceptions } = require('../middleware/errors.js')
 const router = require('../src/routes/all-routes.js')
@@ -11,7 +17,7 @@ async function starterLogger (port) {
   try {
     const configs = await handleExceptions(loadConfigs)()
 
-    const headless_custom_profile = configs.headless_custom_profile
+    const headless_custom_profile = configs?.headless_custom_profile
     const memoryUsage = process.memoryUsage()
     const currentMemory =
       Math.round((memoryUsage.heapUsed / 1024 / 1024) * 100) / 100
@@ -34,6 +40,11 @@ async function starterLogger (port) {
     devLogger(`custom_profile_name: ${headless_custom_profile}`, 'info')
     devLogger(`server_running_on_port: ${port}`, 'info')
   } catch (e) {
+    let msg = e.message
+    if (msg.includes('Cannot read properties of null')) {
+      throw new Error('Invalid configuration build....')
+    }
+
     devLogger(`Error occurred in starterLogger function: ${e}`, 'error')
   }
 }
@@ -81,7 +92,7 @@ module.exports = async function (app) {
   try {
     // Load configs
     const configs = await handleExceptions(loadConfigs)()
-    const dev_port = configs.dev_port
+    const dev_port = configs?.dev_port
     const PORT = process.env.PORT || (dev_port && dev_port)
 
     app.use('/saleforce/api/v1/*', function (req, res, next) {
@@ -95,6 +106,7 @@ module.exports = async function (app) {
 
     await createPuppeteerProfileFolder()
     await ensureFilesExist()
+    await confirmFolderPermissions()
     await checkAuthExists()
 
     app.use(router)
@@ -116,9 +128,19 @@ module.exports = async function (app) {
   } catch (error) {
     let msg = error.message
     if (msg.includes('Cannot read properties of null (reading')) {
-      devLogger(`Error:' Invalid configuration build. See <error.log>`, 'warn')
+      throw new Error(`Error:' Invalid configuration build. See configuration template       
+      {
+          "dev_port": 5002,
+          "headless_custom_profile": "customProfile", // mandatory
+          "headless_mode": true, // mandatory
+          "save_to_fs": false, // mandatory - all three storage options cannot be false
+          "save_to_db": false, // mandatory - all three storage options cannot be false
+          "save_to_cloud": false, // mandatory - all three storage options cannot be false
+          "use_proxy": false, // mandatory
+          "profile_count_depth": "null", // mandatory
+          "regional_property_total_count": "null", // mandatory
+          "_search_text": ""
+      }`)
     }
-    devLogger(`Error during startup: ${error}`, 'error')
-    process.exit(1)
   }
 }

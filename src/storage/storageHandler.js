@@ -1,16 +1,16 @@
-const { Storage } = require('@google-cloud/storage')
-const fs = require('fs').promises
-const { logger } = require('../../tools/logger.js')
-const { devLogger } = require('../../tools/devLogger.js')
+const { fsPromises, Storage } = require('../modules/nativeModules.js')
+
+const { toolRegistry } = require('../../tools/toolRegistry.js')
+const { logger } = toolRegistry
+
 const { saveProfileToDatabase } = require('./storageWorker.js')
 
 /**
  * Saves data to local file system and/or cloud bucket based on flags.
- *
  * @param {Object} data - The data to save.
  * @param {string} filePath - The local file path where data should be saved.
  * @param {Object} [options] - Options object.
- * @param {boolean} [options.saveToFS=true] - Flag to save data to the fs.
+ * @param {boolean} [options.saveToFS=true] - Flag to save data to the fsPromises.
  * @param {boolean} [options.saveToCloud=true] - Flag to save data to the cloud.
  * @returns {Promise<void>}
  */
@@ -68,23 +68,13 @@ async function writeToBucket (dataToSave) {
   } catch (error) {
     let msg = error.message
     if (msg.includes('The incoming JSON object does not contain')) {
-      devLogger(
-        `Storage credentials missing from <auth/serviceAccountKey.txt>`,
-        'warn'
-      )
-      logger(
-        `Storage credentials missing from <auth/serviceAccountKey.txt>`,
-        'warn'
-      )
+      logger(`credentials missing from <auth/serviceAccountKey.txt>`, 'warn')
       return
     }
     if (msg.includes('1E08010C:DECODER routines::unsupported')) {
-      devLogger(
-        `Invalid storage Credentials in <serviceAccountKey.txt>`,
-        'warn'
-      )
+      logger(`Invalid storage Credentials in <serviceAccountKey.txt>`, 'warn')
+      return
     }
-    devLogger(`Error writing data to GCS bucket: ${error}`, 'warn')
     logger(`Error writing data to bucket: ${error}`, 'warn')
   }
 }
@@ -100,7 +90,7 @@ function generateTimestampedFileName () {
 }
 async function getServiceAccountStorage (serviceAccountKeyPath) {
   try {
-    const serviceAccountKeyString = await fs.readFile(
+    const serviceAccountKeyString = await fsPromises.readFile(
       serviceAccountKeyPath,
       'utf-8'
     )
@@ -132,7 +122,10 @@ async function getServiceAccountStorage (serviceAccountKeyPath) {
 
 async function saveToFileSystem (object, filePath) {
   try {
-    await fs.appendFile(filePath, JSON.stringify(object, null, 2) + '\n')
+    await fsPromises.appendFile(
+      filePath,
+      JSON.stringify(object, null, 2) + '\n'
+    )
     return true
   } catch (e) {
     console.log(e)

@@ -1,8 +1,11 @@
-const fs = require('fs').promises
-const cheerio = require('cheerio')
-const { devLogger } = require('../../tools/devLogger.js')
+const { cheerio, fsPromises } = require('../modules/nativeModules.js')
+
+const { toolRegistry } = require('../../tools/toolRegistry.js')
+const { devLogger, pageNavigator } = toolRegistry
 
 const { HEADERS } = require('../../headers/headers.js')
+const { getTAUrlHeaders } = HEADERS
+
 const {
   setupBrowserWithProxy,
   shouldStop,
@@ -10,8 +13,6 @@ const {
 } = require('../proxy/proxy.js')
 const { handleExceptions } = require('../../middleware/errors.js')
 const { loadConfigs } = require('../../configurations/ochestrator.js')
-
-const { getTAUrlHeaders } = HEADERS
 
 async function collect_TA_URLs (req, res) {
   clearStopSignal()
@@ -46,7 +47,7 @@ async function collect_TA_URLs (req, res) {
     : (limiter = limiter_from_configs)
 
   const propertyFilePath = 'localData/ta_endpoints.txt'
-  await fs.truncate(propertyFilePath, 0)
+  await fsPromises.truncate(propertyFilePath, 0)
 
   let isNewBrowserNeeded = true
   let pageInterval = 30
@@ -54,7 +55,7 @@ async function collect_TA_URLs (req, res) {
   let concurrency = 5
   let pagesToProcessPerInterval = 6
   let totalSearchResultCount = Infinity
-  const baseUrlContent = await fs.readFile(
+  const baseUrlContent = await fsPromises.readFile(
     'localData/ta_regionalEndpoint.txt',
     'utf-8'
   )
@@ -94,16 +95,11 @@ async function collect_TA_URLs (req, res) {
     devLogger('Processing page: 1', 'info')
 
     const page = await browser.newPage()
-
     await page.setExtraHTTPHeaders(getTAUrlHeaders)
-    await page.setViewport({ width: 1366, height: 768 })
 
     devLogger(`\n\n> Next Page URL: ${baseUrl}`, 'info')
 
-    await page.goto(baseUrl, {
-      waitUntil: 'networkidle2',
-      timeout: 90000
-    })
+    await pageNavigator(page, baseUrl)
 
     await page.waitForSelector('body')
     const responseHTML = await page.content()
@@ -150,7 +146,7 @@ async function collect_TA_URLs (req, res) {
       const urlsToAppend = uniqueUrlArray.join(',\n')
 
       if (urlsToAppend.trim()) {
-        await fs.appendFile(propertyFilePath, urlsToAppend, 'utf-8')
+        await fsPromises.appendFile(propertyFilePath, urlsToAppend, 'utf-8')
       }
 
       devLogger(`Page 1 processed`, 'info')
@@ -180,9 +176,7 @@ async function collect_TA_URLs (req, res) {
             devLogger(`Processing page: ${displayPage}`, 'info')
 
             const page = await browser.newPage()
-
             await page.setExtraHTTPHeaders(getTAUrlHeaders)
-            await page.setViewport({ width: 1366, height: 768 })
 
             let nextPageUrl = baseUrl
             if (pageToProcess > 0) {
@@ -195,10 +189,7 @@ async function collect_TA_URLs (req, res) {
 
             devLogger(`Next Page URL: ${nextPageUrl}`, 'info')
 
-            await page.goto(nextPageUrl, {
-              waitUntil: 'networkidle2',
-              timeout: 90000
-            })
+            await pageNavigator(page, nextPageUrl)
 
             await page.waitForSelector('body')
             const responseHTML = await page.content()
@@ -238,7 +229,11 @@ async function collect_TA_URLs (req, res) {
             const urlsToAppend = `,\n${uniqueUrlArray.join(',\n')}`
 
             if (urlsToAppend.trim()) {
-              await fs.appendFile(propertyFilePath, urlsToAppend, 'utf-8')
+              await fsPromises.appendFile(
+                propertyFilePath,
+                urlsToAppend,
+                'utf-8'
+              )
             }
 
             devLogger(`Page ${pageToProcess + 1} processed`, 'info')
@@ -251,7 +246,7 @@ async function collect_TA_URLs (req, res) {
       await Promise.all(tasks)
     }
 
-    const fileContent = await fs.readFile(propertyFilePath, 'utf-8')
+    const fileContent = await fsPromises.readFile(propertyFilePath, 'utf-8')
     const collectedUrls = fileContent.split('\n').filter(Boolean)
 
     devLogger(`Collected URLs: ${collectedUrls.length}`, 'info')
@@ -260,6 +255,12 @@ async function collect_TA_URLs (req, res) {
       ? { error: false, isDone: true, data: collectedUrls }
       : { error: true, isDone: false, data: [] }
   } catch (error) {
+    let testMsg1 = `Navigating frame was detached`
+    let testMsg2 = `Waiting for selector`
+    if (error.message.includes(testMsg1) || error.message.includes(testMsg2)) {
+      devLogger(`STOP signal received - request process stopped`, 'warn')
+      return { isDone: false, data: [], error: null }
+    }
     devLogger(`Error: ${error.message}`, 'error')
     return { isDone: false, data: [], error: error.message }
   } finally {

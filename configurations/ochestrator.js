@@ -1,5 +1,4 @@
-const fs = require('fs').promises
-const path = require('path')
+const { fsPromises, path } = require('../src/modules/nativeModules.js')
 
 /**
  * Function to validate and prepare configuration settings.
@@ -69,7 +68,7 @@ function validateSavingOptions (configs) {
 
   if (!save_to_fs && !save_to_cloud && !save_to_db) {
     throw new Error(
-      'At least one of save_to_fs, save_to_cloud, or save_to_db must be set to true. Otherwise, the application will not store any data.'
+      'Invalid configuration build - all storage options maynot be false.'
     )
   }
 }
@@ -127,7 +126,7 @@ async function loadConfigs () {
   const configFilePath = path.resolve(__dirname, 'configs.json')
 
   try {
-    const fileContent = await fs.readFile(configFilePath, 'utf-8')
+    const fileContent = await fsPromises.readFile(configFilePath, 'utf-8')
     const configs = JSON.parse(fileContent)
     let och_folder = configs['headless_custom_profile']
 

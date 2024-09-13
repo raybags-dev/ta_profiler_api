@@ -1,9 +1,11 @@
-const path = require('path')
-const { beforeAll } = require('@jest/globals')
+const { path } = require('../../src/modules/nativeModules.js')
 
+const { beforeAll } = require('@jest/globals')
 const { handleExceptions } = require('../middleware/errors.js')
 const { loadConfigs } = require('../configurations/ochestrator.js')
-const { deleCustomFolder } = require('../tools/cleaner.js')
+
+const { toolRegistry } = require('../tools/toolRegistry.js')
+const { deleCustomFolder } = toolRegistry
 
 let custom_folder
 

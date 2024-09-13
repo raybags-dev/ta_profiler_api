@@ -1,4 +1,5 @@
-const puppeteer = require('puppeteer')
+const { puppeteer } = require('../../src/modules/nativeModules.js')
+
 const {
   acceptCookiesMiddleware
 } = require('../../middleware/handleCookieChallenge.js')

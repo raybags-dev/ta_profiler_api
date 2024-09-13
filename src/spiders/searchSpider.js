@@ -1,6 +1,8 @@
-const fs = require('fs').promises
-const cheerio = require('cheerio')
-const { logger } = require('../../tools/logger.js')
+const { cheerio, fsPromises } = require('../modules/nativeModules.js')
+
+const { toolRegistry } = require('../../tools/toolRegistry.js')
+const { logger, devLogger, pageNavigator } = toolRegistry
+
 const { HEADERS } = require('../../headers/headers.js')
 const {
   setupBrowserWithProxy,
@@ -8,7 +10,6 @@ const {
   clearStopSignal
 } = require('../proxy/proxy.js')
 const { handleExceptions } = require('../../middleware/errors.js')
-const { devLogger } = require('../../tools/devLogger.js')
 const {
   acceptCookiesMiddleware
 } = require('../../middleware/handleCookieChallenge.js')
@@ -16,7 +17,7 @@ const { loadConfigs } = require('../../configurations/ochestrator.js')
 
 const { getGoogleSearchHeaders } = HEADERS
 
-async function collect_TA_Regional_baseUrl (req, res) {
+async function collectTAregionalBaseUrl (req, res) {
   clearStopSignal()
   const baseUrlFilePath = 'localData/ta_regionalEndpoint.txt'
 
@@ -36,7 +37,7 @@ async function collect_TA_Regional_baseUrl (req, res) {
       devLogger('Stop signal received. Regional search Process stopped', 'warn')
       throw new Error('process')
     }
-    await fs.truncate(baseUrlFilePath, 0)
+    await fsPromises.truncate(baseUrlFilePath, 0)
 
     const configs_ = await handleExceptions(loadConfigs)()
     const custom_search_text = configs_._search_text
@@ -55,7 +56,7 @@ async function collect_TA_Regional_baseUrl (req, res) {
 
     if (googleSextResult) {
       const allUrls = extractTripAdvisorUrls(googleSextResult)
-      const urlsRegexp = /"urls":\[(.*?)\]/
+      const urlsRegexp = /"urls":\[.*?()\]/
       const urlsMatch = googleSextResult.match(urlsRegexp)
 
       let urlsToAppend
@@ -69,7 +70,7 @@ async function collect_TA_Regional_baseUrl (req, res) {
       const collectedBaseUrls = urlsToAppend || allUrls
 
       if (collectedBaseUrls) {
-        await fs.writeFile(baseUrlFilePath, collectedBaseUrls, 'utf-8')
+        await fsPromises.writeFile(baseUrlFilePath, collectedBaseUrls, 'utf-8')
         devLogger(`Base URLs saved to ${baseUrlFilePath}`, 'info')
         return res.status(200).json({
           status: 'success',
@@ -88,8 +89,7 @@ async function collect_TA_Regional_baseUrl (req, res) {
       return res.status(404).json({
         error: false,
         isDone: false,
-        message:
-          'BaseUrl could not be collected. It could help to update headers and cookies for google.com!'
+        message: 'BaseUrl could not be collected. Try again later'
       })
     }
   } catch (error) {
@@ -120,28 +120,26 @@ async function searchGoogleAndParse (searchTerm, google_headers) {
     const use_proxy = configs_.use_proxy
 
     const browser = await setupBrowserWithProxy(use_proxy, isNewBrowserNeeded)
+    if (!browser) {
+      return devLogger(
+        `Failed to launch browser in  <searchGoogleAndParse>`,
+        'info'
+      )
+    }
+
     const page = await browser.newPage()
-    await page.setUserAgent(
-      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36'
-    )
     await page.setExtraHTTPHeaders(google_headers)
-    await page.setViewport({ width: 1366, height: 768 })
 
-    await page.goto('https://www.google.com/', {
-      waitUntil: 'networkidle2',
-      timeout: 90000
-    })
-
+    await pageNavigator(page, 'https://www.google.com/')
     // resolve cookies
     await acceptCookiesMiddleware(page)
     // Search text
-    const search_google_text = `hotels and resorts in ${searchTerm} on tripadvisor.com`
+    const search_google_text = `all properties, hotels and resorts in ${searchTerm} on tripadvisor.com`
     logger(`searching... ${search_google_text}`, 'info')
 
     await page.waitForSelector('body')
     await page.type('textarea[name="q"]', search_google_text)
     await page.keyboard.press('Enter')
-
     await page.waitForSelector('.g')
     const htmlContent = await page.content()
 
@@ -149,12 +147,29 @@ async function searchGoogleAndParse (searchTerm, google_headers) {
 
     const $ = cheerio.load(htmlContent)
 
-    devLogger(`${$('.g').text()}`, 'info')
+    devLogger(`${$('title').text()}`, 'info')
 
     return htmlContent
   } catch (error) {
-    devLogger(`Error during search and parse: ${error.message}`, 'error')
+    let errMsg1 = 'Failed to launch the browser process!'
+    let errMsg2 = 'Waiting for selector'
+    let errMsg3 = `Navigating frame was detached`
+
+    if (error.message?.includes(errMsg1)) {
+      devLogger(`Failed to launch the browser process!`, 'error')
+      return
+    }
+    if (error.message?.includes(errMsg2) || error.message?.includes(errMsg3)) {
+      devLogger(`STOP signal received - request process stopped`, 'warn')
+      return
+    }
+
+    devLogger(`Error in <searchGoogleAndParse>: ${error.message}`, 'error')
     logger(error.message, 'error')
   }
 }
-module.exports = { collect_TA_Regional_baseUrl }
+module.exports = {
+  collectTAregionalBaseUrl,
+  searchGoogleAndParse,
+  extractTripAdvisorUrls
+}
