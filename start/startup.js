@@ -29,16 +29,17 @@ async function starterLogger (port) {
       throw new Error('Custom puppeteer profile folder required!')
     }
 
-    devLogger(`memory_usage: ${currentMemory} MB`, 'info')
-    devLogger(`curren_time: ${currentTime}`, 'info')
-    devLogger(`environment: ${environment}`, 'info')
-    devLogger(`current_user: ${currentUser}`, 'info')
-    devLogger(
+    const starterMessages = [
+      `memory_usage: ${currentMemory} MB`,
+      `curren_time: ${currentTime}`,
+      `environment: ${environment}`,
+      `current_user: ${currentUser}`,
       `is_custom_profile: ${headless_custom_profile ? true : false}`,
-      'info'
-    )
-    devLogger(`custom_profile_name: ${headless_custom_profile}`, 'info')
-    devLogger(`server_running_on_port: ${port}`, 'info')
+      `custom_profile_name: ${headless_custom_profile}`,
+      `server_running_on_port: ${port}`
+    ]
+
+    starterMessages.forEach(message => devLogger(message, 'info'))
   } catch (e) {
     let msg = e.message
     if (msg.includes('Cannot read properties of null')) {
