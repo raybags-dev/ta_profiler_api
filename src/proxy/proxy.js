@@ -280,9 +280,12 @@ async function testBrowserIntegrity (browser) {
       return Array.from(bodyText).map(p => p.textContent)
     })
 
-    devLogger(`Page title: ${pageTitle}`, 'info')
-    devLogger(`Page body: ${paragraph}`, 'info')
-    devLogger(`${infoString}`, 'info')
+    const integrityMsg = [
+      `Page title: ${pageTitle}`,
+      `Page body: ${paragraph}`,
+      `${infoString}`
+    ]
+    integrityMsg.forEach(msg => devLogger(msg, 'info'))
 
     await browser.close()
     devLogger('Browser integrity established!', 'info')
