@@ -29,7 +29,7 @@ let stopSignal = false
 
 const isProduction = NODE_ENV === 'production'
 const executablePath =
-  process.env.PUPPETEER_EXECUTABLE_PATH || '/usr/bin/chromium'
+  process.env.PUPPETEER_EXECUTABLE_PATH || '/usr/bin/google-chrome'
 
 async function setupBrowserWithProxy (
   useProxy = false,
