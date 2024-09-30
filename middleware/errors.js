@@ -1,5 +1,4 @@
-const { toolRegistry } = require('../tools/toolRegistry.js')
-const { logger } = toolRegistry
+const { logger } = require('./loggers.js')
 
 function asyncMiddleware (handler) {
   if (typeof handler !== 'function') {
@@ -17,9 +16,7 @@ function asyncMiddleware (handler) {
       console.warn('Error message:', ex)
 
       if (next && typeof next === 'function' && ex.name === 'CastError') {
-        next({ error: 'Invalid document ID format', message: ex })
-      } else if (next && typeof next === 'function') {
-        next({ error: 'Something went wrong!', message: ex })
+        return next({ error: 'Invalid document ID format', message: ex })
       }
     }
   }

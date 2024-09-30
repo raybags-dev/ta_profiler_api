@@ -1,7 +1,6 @@
 const { fsPromises, Storage } = require('../modules/nativeModules.js')
 
-const { toolRegistry } = require('../../tools/toolRegistry.js')
-const { logger } = toolRegistry
+const { logger } = require('../../middleware/loggers.js')
 
 const { saveProfileToDatabase } = require('./storageWorker.js')
 

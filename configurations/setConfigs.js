@@ -1,18 +1,17 @@
 const { fsPromises, path } = require('../src/modules/nativeModules.js')
 
-const { toolRegistry } = require('../tools/toolRegistry.js')
-const { devLogger } = toolRegistry
+const { devLogger } = require('../middleware/loggers.js')
 
 // Helper function to validate and prepare configurations
 async function validateAndPrepareConfigs (configs) {
   const REQUIRED_KEYS = [
     'headless_mode',
     'headless_custom_profile',
-    'dev_port',
     'save_to_fs',
     'save_to_db',
     'use_proxy',
     'save_to_cloud',
+    'stop_crawling_in',
     'profile_count_depth',
     'regional_property_total_count',
     '_search_text'
@@ -24,7 +23,7 @@ async function validateAndPrepareConfigs (configs) {
     'save_to_cloud',
     'use_proxy'
   ]
-  const INT_KEYS = ['dev_port', 'profile_count_depth']
+  const INT_KEYS = ['profile_count_depth', 'stop_crawling_in']
   const STRING_KEYS = ['_search_text', 'headless_custom_profile']
 
   REQUIRED_KEYS.forEach(key => {
@@ -44,16 +43,20 @@ async function validateAndPrepareConfigs (configs) {
       configs[key] = parseInteger(configs[key])
     }
   })
+  INT_KEYS.forEach(key => {
+    if (configs.hasOwnProperty(key)) {
+      let parsedValue = parseInteger(configs[key])
+      configs[key] = backOffDefaultSetter(key, parsedValue)
+    }
+  })
 
   STRING_KEYS.forEach(key => {
     if (configs.hasOwnProperty(key)) {
       configs[key] = parseString(configs[key])
     }
   })
-
   return configs
 }
-
 function parseBoolean (value) {
   if (typeof value === 'boolean') {
     return value
@@ -67,7 +70,6 @@ function parseBoolean (value) {
   }
   throw new Error(`Invalid boolean value: <${value}>`)
 }
-
 function parseInteger (value) {
   if (value === null || value === undefined) {
     return null
@@ -75,19 +77,34 @@ function parseInteger (value) {
   const intValue = parseInt(value, 10)
   if (isNaN(intValue)) {
     return 'null'
-    // throw new Error('Invalid integer value')
   }
   return intValue
 }
-
 function parseString (value) {
   if (typeof value === 'string') {
     return value
   }
   throw new Error(`Invalid string value: <${value}>`)
 }
+function backOffDefaultSetter (key, value) {
+  const DEFAULT_VALUE = 180000 // 3 minutes in milliseconds
+  const MAX_VALUE = 86400000 // 24 hours in milliseconds
 
-// Function to validate and save configurations
+  if (key === 'stop_crawling_in') {
+    const numericValue = Number(value)
+
+    if (isNaN(numericValue)) return DEFAULT_VALUE
+
+    if (numericValue < DEFAULT_VALUE) return DEFAULT_VALUE
+
+    if (numericValue > MAX_VALUE) return MAX_VALUE
+
+    return numericValue
+  }
+
+  return value
+}
+// validate and save configurations
 async function validateAndSaveConfigs (configs) {
   const configFilePath = path.resolve(__dirname, 'configs.json')
 
@@ -108,5 +125,4 @@ async function validateAndSaveConfigs (configs) {
     return false
   }
 }
-
 module.exports = { validateAndSaveConfigs }

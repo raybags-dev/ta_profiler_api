@@ -9,15 +9,12 @@ const {
   shouldStop
 } = require('../proxy/proxy.js')
 const { handleExceptions } = require('../../middleware/errors.js')
-const { collect_TA_URLs } = require('../spiders/urlsSpider.js')
+const { collectTAPropertyUrls } = require('../spiders/urlsSpider.js')
 
 const { toolRegistry } = require('../../tools/toolRegistry.js')
-const {
-  filterCorruptedAndLogObjects,
-  deleteChromeCustomFolder,
-  logger,
-  devLogger
-} = toolRegistry
+const { filterCorruptedAndLogObjects, deleteChromeCustomFolder } = toolRegistry
+
+const { logger, devLogger } = require('../../middleware/loggers.js')
 
 const { collectSingleTripAdvisorData } = require('../spiders/profilerSpider.js')
 const {
@@ -34,9 +31,9 @@ module.exports = {
   validateAndSaveConfigs,
   extractTripAdvisorUrls,
   setupBrowserWithProxy,
+  collectTAPropertyUrls,
   searchGoogleAndParse,
   handleExceptions,
-  collect_TA_URLs,
   clearStopSignal,
   stopBrowser,
   loadConfigs,

@@ -5,16 +5,18 @@ const {
 } = require('../modules/nativeModules.js')
 
 const { toolRegistry } = require('../../tools/toolRegistry.js')
-const { logger, devLogger, pageNavigator } = toolRegistry
+const { pageNavigator } = toolRegistry
+
+const { logger, devLogger } = require('../../middleware/loggers.js')
 
 const stealthPlugin = require('puppeteer-extra-plugin-stealth')
 const { existsSync } = require('fs')
 const { handleExceptions } = require('../../middleware/errors.js')
 const { loadConfigs } = require('../../configurations/ochestrator.js')
-const { error } = require('console')
+const envLoader = require('../../middleware/envLoader.js')
 
-require('dotenv').config()
-const { PROXY_ENDPOINT, NODE_ENV } = process.env
+const loadedEnvs = envLoader('*', 'default_value')
+const { NODE_ENV, PROXY_ENDPOINT, PUPPETEER_EXECUTABLE_PATH } = loadedEnvs
 
 puppeteerExtra.use(
   stealthPlugin({
@@ -28,8 +30,8 @@ let browserInstance = null
 let stopSignal = false
 
 const isProduction = NODE_ENV === 'production'
-const executablePath =
-  process.env.PUPPETEER_EXECUTABLE_PATH || '/usr/bin/google-chrome'
+
+const executablePath = PUPPETEER_EXECUTABLE_PATH || '/usr/bin/chromium'
 
 async function setupBrowserWithProxy (
   useProxy = false,
@@ -47,13 +49,15 @@ async function setupBrowserWithProxy (
       '--no-sandbox',
       '--disable-setuid-sandbox',
       '--disable-dev-shm-usage',
-      '--window-size=1920,1080'
+      '--window-size=1920,1080',
+      '--incognito'
     ]
   }
 
   if (isProduction) {
+    console.log(`>>>>> Loading chromium from: ${executablePath} <<<<<<`)
     options.executablePath = executablePath
-    console.log('Using Chromium at:', options.executablePath)
+    console.log(`>>>>> Using Chromium at:, ${options.executablePath} `)
   }
 
   try {
@@ -82,11 +86,7 @@ async function setupBrowserWithProxy (
 
     if (isNewBrowserNeeded || !browserInstance) {
       isNewBrowserNeeded = false
-      const browser = await puppeteerExtra.launch(options)
-
-      const browserPath = browser.process().spawnfile
-      console.log('>>>>>>>>>>>> Chromium path:', browserPath, '<<<<<<<<<<<<')
-
+      let browser = await puppeteerExtra.launch(options)
       browserInstance = browser
       return browser
     }
@@ -101,6 +101,7 @@ async function setupBrowserWithProxy (
     }
 
     logger(`Setting up browser with proxy: ${error.message}`, 'error')
+
     let isSingletonError = error.message?.includes(
       'Failed to launch the browser process'
     )
@@ -117,13 +118,13 @@ async function setupBrowserWithProxy (
     if (!useProxy) {
       logger(`Falling back to local browser instance...`, 'warning')
       options.userDataDir = customFolderName
-      return puppeteerExtra.launch(options)
+      const browser = await puppeteerExtra.launch(options)
+      return browser
     } else {
       return null
     }
   }
 }
-
 async function createPuppeteerProfileFolder () {
   let browser
   try {
@@ -167,11 +168,19 @@ async function createPuppeteerProfileFolder () {
 
     await fsPromises.chmod(customFolderName, 0o755)
 
-    browser = await puppeteerExtra.launch({
+    const options = {
       headless: headless_mode && headless_mode,
       userDataDir: path.resolve(customFolderName),
-      args: ['--no-sandbox', '--disable-setuid-sandbox']
-    })
+      args: [
+        '--no-sandbox',
+        '--disable-setuid-sandbox',
+        '--disable-dev-shm-usage',
+        '--window-size=1920,1080',
+        '--incognito'
+      ]
+    }
+
+    browser = await puppeteerExtra.launch(options)
 
     const { status, test_page_title } = await testBrowserIntegrity(browser)
     if (status) {
@@ -191,7 +200,6 @@ async function createPuppeteerProfileFolder () {
     return { state: false, foldername: null, test_page_title: null }
   }
 }
-
 async function puppeteerCleanup (newFolderName) {
   const basePath = path.resolve(__dirname, '../../')
   const folderContents = ['Default', 'GraphiteDawnCache']
@@ -218,7 +226,6 @@ async function puppeteerCleanup (newFolderName) {
     devLogger(`Error during cleanup: ${error.message}`, 'error')
   }
 }
-
 async function handleSingletonLock (customFolder) {
   const singletonLockPath = path.join(customFolder, 'SingletonLock')
   const retryLimit = 3
@@ -255,7 +262,6 @@ async function handleSingletonLock (customFolder) {
     }
   }
 }
-
 async function testBrowserIntegrity (browser) {
   try {
     devLogger(`Testing browser integrity....`, 'info')
@@ -280,12 +286,9 @@ async function testBrowserIntegrity (browser) {
       return Array.from(bodyText).map(p => p.textContent)
     })
 
-    const integrityMsg = [
-      `Page title: ${pageTitle}`,
-      `Page body: ${paragraph}`,
-      `${infoString}`
-    ]
-    integrityMsg.forEach(msg => devLogger(msg, 'info'))
+    devLogger(`Page title: ${pageTitle}`, 'info')
+    devLogger(`Page body: ${paragraph}`, 'info')
+    devLogger(`${infoString}`, 'info')
 
     await browser.close()
     devLogger('Browser integrity established!', 'info')
@@ -301,7 +304,6 @@ async function testBrowserIntegrity (browser) {
     return { status: false, test_page_title: null }
   }
 }
-
 async function stopBrowser () {
   stopSignal = true
   if (browserInstance) {
@@ -315,6 +317,15 @@ async function stopBrowser () {
       browserInstance = null
       return true
     } catch (error) {
+      let err_range = [
+        'Protocol error',
+        'Most likely the page has been closed',
+        'Protocol error: Connection closed. Most likely the page has been closed'
+      ]
+      if (err_range.some(message => error.message.includes(message))) {
+        devLogger(`Processed stopped`, 'warn')
+        return false
+      }
       devLogger(`Error stopping the browser: ${error}`, 'error')
       return false
     }
@@ -322,11 +333,9 @@ async function stopBrowser () {
     return false
   }
 }
-
 function shouldStop () {
   return stopSignal
 }
-
 function clearStopSignal () {
   stopSignal = false
 }

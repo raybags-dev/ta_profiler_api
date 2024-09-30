@@ -1,11 +1,10 @@
 const { promisify, exec } = require('../src/modules/nativeModules.js')
 
-const { toolRegistry } = require('../tools/toolRegistry.js')
-const { devLogger } = toolRegistry
+const { devLogger } = require('../middleware/loggers.js')
 
 const execPromise = promisify(exec)
 
-async function clearDevPort (port) {
+module.exports = async function (port) {
   try {
     // clear dev port if busy
     const { stdout, stderr } = await execPromise(
@@ -24,5 +23,3 @@ async function clearDevPort (port) {
     throw error
   }
 }
-
-module.exports = { clearDevPort }
