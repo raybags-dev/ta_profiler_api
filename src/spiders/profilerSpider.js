@@ -1,14 +1,18 @@
-const { cheerio, PQueuePromise } = require('../modules/nativeModules.js')
+const cheerio = require('cheerio')
+const PQueuePromise = import('p-queue')
+const os = require('os')
 
 const { toolRegistry } = require('../../tools/toolRegistry.js')
 const {
   loadEndpoints,
   handleScreenshots,
   generateUUID,
-  logger,
-  devLogger,
-  pageNavigator
+  pageNavigator,
+  ensureFilesExist,
+  handleFrameDetachError
 } = toolRegistry
+
+const { logger, devLogger } = require('../../middleware/loggers.js')
 
 const {
   setupBrowserWithProxy,
@@ -18,6 +22,7 @@ const {
 const { saveData } = require('../storage/storageHandler.js')
 const { handleExceptions } = require('../../middleware/errors.js')
 const { loadConfigs } = require('../../configurations/ochestrator.js')
+const { Pacer } = require('../../middleware/pacer.js')
 
 const {
   findTotal,
@@ -47,21 +52,24 @@ const {
 } = require('../utils/utilities.js').utilityRegistry
 
 const { HEADERS } = require('../../headers/headers.js')
-const { singleTA_propertyHeaders } = HEADERS
+const enrichedHeaders = require('../../middleware/prepUtils.js')
+const { singleTA_propertyHeaders } = enrichedHeaders(HEADERS)
 
 const maxRetryAttempts = 3
-const pagesPerInterval = 10
-const customConcurrency = 10
-// MAIN PROFILE PROCESSOR HANDLER
-async function collectSingleTripAdvisorData () {
-  clearStopSignal()
-  const configs_ = await handleExceptions(loadConfigs)()
-  const { profile_count_depth, use_proxy } = configs_
 
-  // tracking of open browsers
+// MAIN HANDLER
+async function collectSingleTripAdvisorData (req, res) {
+  await ensureFilesExist()
+  clearStopSignal()
+
+  const configs_ = await handleExceptions(loadConfigs)()
+  const { profile_count_depth, use_proxy, stop_crawling_in } = configs_
+
   const openBrowsers = []
   let isNewBrowserNeeded = true
   let depth = profile_count_depth
+
+  const setBackoff = new Pacer(100, stop_crawling_in)
 
   try {
     const { data, profiles_file_path: propertyFilePath } = await loadEndpoints(
@@ -77,7 +85,6 @@ async function collectSingleTripAdvisorData () {
       throw new Error('No valid URLs found in the file.')
     }
 
-    // dept->limit
     if (depth !== null && depth !== undefined) {
       const depthInt = parseInt(depth, 10)
       if (!isNaN(depthInt) && depthInt > 0) {
@@ -86,12 +93,20 @@ async function collectSingleTripAdvisorData () {
     }
 
     const PQueue = (await PQueuePromise).default
+    const customConcurrency = getDynamicConcurrency()
+    const pagesPerInterval = getDynamicPagesPerInterval()
     const queue = new PQueue({ concurrency: customConcurrency })
 
     for (let i = 0; i < urlArray.length; i += pagesPerInterval) {
       if (shouldStop()) {
         devLogger('Process stopped', 'info')
-        break
+        res.status(200).json({
+          status: 'incomplete',
+          isDone: false,
+          message: 'Crawling process exited early - STOP signal accepted'
+        })
+
+        return { isStop: true }
       }
 
       const batchUrls = urlArray.slice(i, i + pagesPerInterval)
@@ -119,6 +134,7 @@ async function collectSingleTripAdvisorData () {
 
               const page = await browser.newPage()
               await page.setExtraHTTPHeaders(singleTA_propertyHeaders)
+
               const result = await processPageWithBrowser(
                 page,
                 browser,
@@ -126,6 +142,8 @@ async function collectSingleTripAdvisorData () {
                 propertyFilePath,
                 configs_
               )
+
+              await setBackoff.incrementPage(page)
 
               if (result && result.success) {
                 logger(`Profile: (${url}) collected`, 'info')
@@ -137,7 +155,7 @@ async function collectSingleTripAdvisorData () {
 
           if (!isNewBrowserNeeded) {
             isNewBrowserNeeded = true
-            devLogger('launching new browser...', 'info')
+            devLogger('Launching new browser...', 'info')
           }
         } finally {
           if (isNewBrowserNeeded) {
@@ -151,37 +169,24 @@ async function collectSingleTripAdvisorData () {
 
     await queue.onIdle()
 
-    logger(`Request processed completed.`, 'info')
+    logger('Request processing completed.', 'info')
 
     return {
       status: 'success',
       message: 'All profiles have been collected and saved'
     }
   } catch (error) {
-    let testMsg = `Cannot destructure property 'data' of`
-    let testMsg1 = `Navigating frame was detached`
-    let testMsg2 = `Waiting for selector`
-    let testMsg3 = `Connection closed`
-    let testMsg4 = `TargetCloseError: Protocol error`
-    if (error.message.includes(testMsg)) {
-      throw new Error('Property endpoints required')
-    }
-    if (error.message.includes(testMsg1) || error.message.includes(testMsg2)) {
-      devLogger(`STOP signal received - request process stopped`, 'warn')
-      return { isDone: false, data: [], error: null }
-    }
-    if (error.message.includes(testMsg3)) {
-      devLogger(`STOP signal received - no browser instance running`, 'warn')
-      return { isDone: false, data: [], error: null }
-    }
-
     await closeBrowsers(openBrowsers)
-
-    if (error.message.includes(testMsg4)) {
-      devLogger(`STOP signal received - request process stopped`, 'warn')
-      return { isDone: false, data: [], error: null }
+    let msg = 'Cannot destructure property'
+    if (error instanceof TypeError && error.message.includes(msg)) {
+      logger(
+        `request failed. Check localData/ta_endpoints.txt and make sure endpoints are available`,
+        'warn'
+      )
+      return null
     }
-    console.log(error)
+
+    devLogger(error.message, 'error')
     return {
       status: 'error',
       message: error?.message
@@ -262,23 +267,15 @@ async function processPageWithBrowser (
 
     return { success: true }
   } catch (e) {
-    let errMsg1 = 'Navigating frame was detached'
-    let errMsg2 = 'Waiting for selector'
+    if (e.name === 'TimeoutError') await handleScreenshots(page, 'captcha')
 
-    if (e.name === 'TimeoutError') {
-      await handleScreenshots(page, 'captcha')
+    const frameErrorResult = handleFrameDetachError(e)
+
+    if (frameErrorResult) {
+      frameErrorResult.success = false
+      return frameErrorResult
     }
-    if (
-      e.name === 'TargetCloseError' ||
-      e.message.includes(errMsg1) ||
-      e.message.includes(errMsg2)
-    ) {
-      devLogger(
-        `STOP signal received - request process stopped, all browsers and open pages closed`,
-        'warn'
-      )
-      return { success: false }
-    }
+
     devLogger(`Error processing ${property_url}: ${e.message}`, 'info')
     return { success: false }
   }
@@ -287,6 +284,26 @@ async function processPageWithBrowser (
 async function closeBrowsers (openBrowsers) {
   await Promise.all(openBrowsers.map(browser => browser.close()))
   openBrowsers.length = 0
+}
+function getDynamicConcurrency () {
+  const cpuCount = os.cpus().length
+  const memoryAvailable = os.totalmem() / (1024 * 1024 * 1024)
+  let concurrency = 10
+
+  if (cpuCount >= 8 && memoryAvailable > 16) {
+    concurrency = 30
+  } else if (cpuCount >= 4 && memoryAvailable > 8) {
+    concurrency = 20
+  } else {
+    concurrency = 10
+  }
+
+  return concurrency
+}
+// Higher pages count processing with higher CPU count
+function getDynamicPagesPerInterval () {
+  const cpuCount = os.cpus().length
+  return cpuCount >= 8 ? 15 : 10
 }
 // ==== PARSERS ========
 async function parseTAPropertyHTML (element) {

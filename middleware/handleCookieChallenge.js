@@ -1,5 +1,4 @@
-const { toolRegistry } = require('../tools/toolRegistry.js')
-const { devLogger } = toolRegistry
+const { devLogger } = require('../middleware/loggers.js')
 
 async function acceptCookiesMiddleware (page) {
   try {
@@ -21,7 +20,7 @@ async function acceptCookiesMiddleware (page) {
     if (!buttonFound) return true
   } catch (e) {
     if (e.name === 'TimeoutError') {
-      devLogger('No cookies banner found', 'info')
+      devLogger('Search cookies set', 'info')
     } else {
       throw e
     }

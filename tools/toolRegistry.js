@@ -9,11 +9,14 @@ const {
 } = require('../src/modules/nativeModules.js')
 
 const { credentialsPlaceholder } = require('../middleware/placeholders.js')
-const { getWinstonConfig, formatLogMessage } = require('./sub_conigs.js')
+
+const { logger, devLogger } = require('../middleware/loggers.js')
+
 const db = require('../src/storage/clients/dbConnector.js')
 
-require('dotenv').config()
-let encryptionKey = process.env?.AUTH_ENCRYPTION_KEY
+const envLoader = require('../middleware/envLoader.js')
+const loadedEnvs = envLoader(['AUTH_ENCRYPTION_KEY'], 'default1234')
+const { AUTH_ENCRYPTION_KEY: encryptionKey } = loadedEnvs
 
 /**
  * Navigates to a given URL and returns the page response.
@@ -21,7 +24,6 @@ let encryptionKey = process.env?.AUTH_ENCRYPTION_KEY
  * @param {string} url - The URL to navigate to.
  * @returns {Promise<puppeteer.Response>} - The response object from the page navigation.
  */
-
 const toolRegistry = {
   replaceUnderscoreInKeys: function (obj) {
     if (typeof obj === 'object' && obj !== null) {
@@ -45,61 +47,6 @@ const toolRegistry = {
       return obj
     }
   },
-  logger: async function (message, level = 'info') {
-    const winston = getWinstonConfig()
-
-    try {
-      const logMessage = await formatLogMessage(message, level)
-
-      switch (level.toLowerCase()) {
-        case 'info':
-          winston.info(logMessage)
-          break
-        case 'warn':
-          winston.warn(logMessage)
-          break
-        case 'error':
-          winston.error(logMessage)
-          break
-        default:
-          winston.info(logMessage)
-      }
-    } catch (error) {
-      console.error('Error loading chalk:', error)
-      console.log(message)
-      winston.info(message)
-    }
-  },
-  devLogger: function (message, logLevel = 'info') {
-    const timestamp = new Date().toISOString()
-    const formattedMessage = `[${timestamp}] ${message}`
-
-    switch (logLevel.toLowerCase()) {
-      case 'info':
-        console.log(`${formattedMessage}`)
-        break
-      case 'warn':
-        console.warn(`${formattedMessage}`)
-        break
-      case 'error':
-        console.error(`${formattedMessage}`)
-        break
-      case 'table':
-        if (
-          Array.isArray(message) &&
-          message.length > 0 &&
-          typeof message[0] === 'object'
-        ) {
-          console.table(message)
-        } else {
-          console.log(`${formattedMessage}`)
-        }
-        break
-      default:
-        console.warn(`> Unknown log level: ${logLevel}`)
-        throw new Error('Invalid log level in <devLogger>')
-    }
-  },
   processObjectsInFile: function (inputFilePath, outputFilePath) {
     try {
       let fileContent = fsSync.readFileSync(inputFilePath, 'utf8')
@@ -112,7 +59,7 @@ const toolRegistry = {
         JSON.stringify(cleanedArrayObjects, null, 2)
       )
     } catch (error) {
-      toolRegistry.devLogger(
+      devLogger(
         `Error reading or processing the file: ${error.message}`,
         'error'
       )
@@ -140,14 +87,14 @@ const toolRegistry = {
             flags: 'a'
           })
           urlLogFile.write(obj.URL + ',\n')
-          toolRegistry.devLogger(obj.URL, 'info')
+          devLogger(obj.URL, 'info')
           urlLogFile.end()
         } catch (error) {
-          toolRegistry.devLogger(`Error logging URL: ${error.message}`, 'error')
+          devLogger(`Error logging URL: ${error.message}`, 'error')
         }
         return false
       }
-      toolRegistry.devLogger('Normal data object: ', 'info')
+      devLogger('Normal data object: ', 'info')
       return true
     })
 
@@ -167,13 +114,10 @@ const toolRegistry = {
           }
         }
         await fsPromises.rmdir(folderPath)
-        toolRegistry.devLogger(
-          `Folder ${folderPath} deleted successfully.`,
-          'info'
-        )
+        devLogger(`Folder ${folderPath} deleted successfully.`, 'info')
       }
     } catch (error) {
-      toolRegistry.devLogger(`Error deleting folder: ${error}`, 'error')
+      devLogger(`Error deleting folder: ${error}`, 'error')
     }
   },
   loadEndpoints: async function (clear_file = false) {
@@ -185,7 +129,7 @@ const toolRegistry = {
 
       if (!data) {
         throw new Error(
-          `Invalid input: Urls missing - check <${url_file_path}>`
+          `Invalid input - Urls missing, check <${url_file_path}>`
         )
       }
 
@@ -198,7 +142,15 @@ const toolRegistry = {
         profiles_file_path
       }
     } catch (e) {
-      toolRegistry.logger(`Error in loadEndpoints: ${e}`, 'error')
+      let msg = 'Cannot destructure property'
+      if (e instanceof TypeError && e.message.includes(msg)) {
+        logger(
+          `No endpoints were loaded. Check localData/ta_endpoints.txt`,
+          'warn'
+        )
+        return null
+      }
+      logger(`${e}`, 'error')
       return null
     }
   },
@@ -210,16 +162,14 @@ const toolRegistry = {
     for (let attempt = 1; attempt <= retries; attempt++) {
       try {
         await fsPromises.rm(folderPath, { recursive: true, force: true })
-        toolRegistry.logger(`Successfully deleted folder: ${folderPath}`)
+        logger(`Successfully deleted folder: ${folderPath}`)
         return true
       } catch (err) {
         if (err.code === 'EBUSY' && attempt < retries) {
-          toolRegistry.logger(
-            `Retry attempt ${attempt} for deleting folder: ${folderPath}`
-          )
+          logger(`Retry attempt ${attempt} for deleting folder: ${folderPath}`)
           await new Promise(resolve => setTimeout(resolve, delay))
         } else {
-          toolRegistry.logger(
+          logger(
             `Error deleting folder on attempt ${attempt}: ${err.message}`,
             'error'
           )
@@ -266,12 +216,12 @@ const toolRegistry = {
                 folderPath
               )
               if (success) {
-                toolRegistry.logger(
+                logger(
                   `Browser instance in '${folderPath}' detached and deleted successfully.`
                 )
                 return true
               } else {
-                toolRegistry.logger(
+                logger(
                   `Failed to delete folder '${folderPath}' after retries.`,
                   'error'
                 )
@@ -282,13 +232,10 @@ const toolRegistry = {
         }
       }
 
-      toolRegistry.logger('No browser instance found.', 'info')
+      logger('No browser instance found.', 'info')
       return false
     } catch (error) {
-      toolRegistry.logger(
-        `Error in <deleteChromeCustomFolder>: ${error.message}`,
-        'error'
-      )
+      logger(`Error in <deleteChromeCustomFolder>: ${error.message}`, 'error')
       return false
     }
   },
@@ -373,28 +320,24 @@ const toolRegistry = {
       if (encryptContent && !isEncrypted) {
         const encryptedContent = toolRegistry.encrypt(encryptionKey, content)
         await fsPromises.writeFile(filePath, encryptedContent)
-        toolRegistry.devLogger(
-          `Processing authorization... ${filePath}`,
-          'info'
-        )
+        devLogger(`Processing authorization... ${filePath}`, 'info')
       } else if (!encryptContent && isEncrypted) {
         const decryptedContent = toolRegistry.decrypt(encryptionKey, content)
         await fsPromises.writeFile(filePath, decryptedContent)
         filePath(`Processing authorization... ${filePath}`, 'info')
       } else {
-        toolRegistry.devLogger(
+        devLogger(
           `Auth state intact: ${encryptContent ? 'encrypted' : 'decrypted'}`,
           'info'
         )
       }
     } catch (error) {
-      toolRegistry.devLogger(`Error processing file: ${error}`, 'error')
+      devLogger(`Error processing file: ${error}`, 'error')
     }
   },
   isContentEncrypted: function (content) {
     return /^[0-9A-Fa-f]{32}/.test(content)
   },
-
   encrypt: function (key, text) {
     const iv = crypto.randomBytes(16)
     const cipher = crypto.createCipheriv(
@@ -420,7 +363,6 @@ const toolRegistry = {
     decrypted += decipher.final('utf8')
     return decrypted
   },
-
   checkAuthExists: async function () {
     const filePath = 'auth/serviceAccountKey.txt'
 
@@ -428,18 +370,18 @@ const toolRegistry = {
       await fsPromises.access(filePath)
       const fileContent = await fsPromises.readFile(filePath, 'utf8')
       if (!fileContent.trim()) {
-        toolRegistry.logger('Cloud storage credentials missing.', 'warn')
+        logger('Cloud storage credentials missing.', 'warn')
       }
     } catch (err) {
       if (err.code === 'ENOENT') {
         let msg = `>>> Auth credentials missing. Resolving file path...`
-        toolRegistry.logger(msg, 'warn')
+        logger(msg, 'warn')
         const isAuth = await toolRegistry.createAuthFolder(
           'auth/serviceAccountKey.txt'
         )
 
-        if (isAuth) return toolRegistry.logger('Auth file created.', 'info')
-        else toolRegistry.logger('Failed to create auth folder/file.')
+        if (isAuth) return logger('Auth file created.', 'info')
+        else logger('Failed to create auth folder/file.')
       } else {
         throw err
       }
@@ -458,16 +400,13 @@ const toolRegistry = {
       const testCreds = credentialsPlaceholder()
       await fsPromises.mkdir(parentDir, { recursive: true })
       await fsPromises.writeFile(absolutePath, testCreds, 'utf-8')
-      toolRegistry.logger(
+      logger(
         `File '${fileName}' created. Replace contents of this file with valid GCS auth object`,
         'info'
       )
       return true
     } catch (error) {
-      toolRegistry.devLogger(
-        `Error creating file '${filePath}': ${error.message}`,
-        'error'
-      )
+      devLogger(`Error creating file '${filePath}': ${error.message}`, 'error')
       return false
     }
   },
@@ -503,8 +442,7 @@ const toolRegistry = {
       'logs/urls.log',
       'logs/error.log',
       'logs/info.log',
-      'logs/warn.log',
-      'logs/logfile.log'
+      'logs/warn.log'
     ]
 
     const currentModuleUrl = require.resolve('path')
@@ -519,7 +457,7 @@ const toolRegistry = {
         try {
           await fsPromises.mkdir(absolutePath, { recursive: true })
         } catch (error) {
-          toolRegistry.devLogger(
+          devLogger(
             `Error creating folder '${absolutePath}': ${error.message}`,
             'error'
           )
@@ -533,7 +471,7 @@ const toolRegistry = {
         const fileName = path.basename(absolutePath)
 
         try {
-          // Check if the file already exists
+          // file already exists check
           await fsPromises.access(absolutePath)
         } catch (error) {
           // Create the file if it does not exist
@@ -541,9 +479,9 @@ const toolRegistry = {
           try {
             await fsPromises.mkdir(parentDir, { recursive: true })
             await fsPromises.writeFile(absolutePath, '', 'utf-8')
-            toolRegistry.devLogger(`File '${fileName}' created.`, 'info')
+            devLogger(`File '${fileName}' created.`, 'info')
           } catch (err) {
-            toolRegistry.devLogger(
+            devLogger(
               `Error creating file '${fileName}': ${err.message}`,
               'error'
             )
@@ -551,10 +489,7 @@ const toolRegistry = {
         }
       }
     } catch (error) {
-      toolRegistry.devLogger(
-        `Error during file and folder setup: ${error.message}`,
-        'error'
-      )
+      devLogger(`Error during file and folder setup: ${error.message}`, 'error')
     }
   },
   updateFolderPermissions: async function (folderPath) {
@@ -568,10 +503,7 @@ const toolRegistry = {
       )
       return true
     } catch (error) {
-      toolRegistry.devLogger(
-        `Error updating folder permissions: ${error.message}`,
-        'error'
-      )
+      devLogger(`Error updating folder permissions: ${error.message}`, 'error')
       return false
     }
   },
@@ -589,10 +521,7 @@ const toolRegistry = {
       if (error.code === 'ENOENT') {
         return false
       } else {
-        toolRegistry.devLogger(
-          'Error occured in <removeCustomPuppeteerProfile>',
-          'warn'
-        )
+        devLogger('Error occured in <removeCustomPuppeteerProfile>', 'warn')
       }
     }
   },
@@ -629,17 +558,14 @@ const toolRegistry = {
           // Check column count in the main table
           db.all('PRAGMA table_info(main_table);', [], (err, columns) => {
             if (err) {
-              toolRegistry.devLogger(
-                `db_integrity: false, ${err.message}`,
-                'error'
-              )
+              devLogger(`db_integrity: false, ${err.message}`, 'error')
               reject(err)
             } else {
-              toolRegistry.devLogger(`db_integrity: true`, 'info')
+              devLogger(`db_integrity: true`, 'info')
               const expectedColumnCount = 50
               if (columns.length !== expectedColumnCount) {
                 const errorMessage = `Expected ${expectedColumnCount} columns but found ${columns.length}`
-                toolRegistry.devLogger(errorMessage, 'error')
+                devLogger(errorMessage, 'error')
                 reject(new Error(errorMessage))
                 return
               }
@@ -650,8 +576,8 @@ const toolRegistry = {
                 (err, result) => {
                   if (err) {
                     const errorMsg = `Error counting rows: ${err.message}`
-                    toolRegistry.logger(errorMsg, 'error')
-                    toolRegistry.devLogger(errorMsg, 'error')
+                    logger(errorMsg, 'error')
+                    devLogger(errorMsg, 'error')
                     reject(err)
                   } else {
                     const row_count = result?.rowCount || 0
@@ -665,7 +591,7 @@ const toolRegistry = {
                     // logger(JSON.stringify(msg), 'info')
 
                     if (row_count === 0) {
-                      toolRegistry.logger('Database is empty', 'info')
+                      logger('Database is empty', 'info')
                       resolve('')
                     } else {
                       resolve(`Database contains ${row_count} records`)
@@ -677,7 +603,7 @@ const toolRegistry = {
           })
         } catch (error) {
           const errorMsg = `Error in database test: ${error.message}`
-          // toolRegistry.devLogger(errorMsg, 'error')
+          // devLogger(errorMsg, 'error')
           reject(error)
         }
       })
@@ -690,7 +616,6 @@ const toolRegistry = {
 
     try {
       new URL(url)
-
       const response = await page.goto(url, {
         waitUntil: 'networkidle2',
         timeout: 30000
@@ -698,19 +623,51 @@ const toolRegistry = {
 
       return response
     } catch (error) {
-      let errmsg = 'Navigating frame was detached'
-      if (error.message.includes(errmsg)) {
-        return toolRegistry.logger(
-          `STOP signal received in <navigateAndGetResponse>, nagivation terminated`,
-          'warn'
-        )
-      }
-      toolRegistry.logger(
-        `Navigate to ${url} failed. in <navigateAndGetResponse>: ${error.message}`,
+      const frameErrorResult = toolRegistry.handleFrameDetachError(error)
+
+      if (frameErrorResult) return frameErrorResult
+
+      return logger(
+        `Navigation to ${url} failed. in <navigateAndGetResponse>: ${error}`,
         'warn'
       )
-      throw error
     }
+  },
+  loadFallbackUrlData: async function () {
+    try {
+      const url_file_path = 'localData/ta_endpoints.txt'
+
+      const data = await fsPromises.readFile(url_file_path, 'utf-8')
+
+      if (!data || !data.length) {
+        devLogger(`Nothing found!`)
+        return null
+      }
+
+      const urls = data.split(/\r?\n/).filter(Boolean).join('')
+
+      return urls
+    } catch (e) {
+      logger(`Error in loadEndpoints: ${e}`, 'error')
+      return null
+    }
+  },
+  handleFrameDetachError: async function (error) {
+    const err_msg = [
+      'Attempted to use detached Frame',
+      'Navigating frame was detached',
+      'Waiting for selector'
+    ]
+
+    if (err_msg.some(msg => error.message.includes(msg))) {
+      devLogger('STOP signal accepted', 'warn')
+      return {
+        isDone: false,
+        data: [],
+        error: null
+      }
+    }
+    return null
   }
 }
 

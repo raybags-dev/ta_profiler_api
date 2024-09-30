@@ -1,11 +1,14 @@
-const { axios, createWriteStream } = require('../modules/nativeModules.js')
+const fs = require('fs')
+const axios = require('axios')
+const { createWriteStream } = fs
+const similarityCheck = require('string-similarity')
 
-const { toolRegistry } = require('../../tools/toolRegistry.js')
-const { logger, devLogger } = toolRegistry
+const { logger, devLogger } = require('../../middleware/loggers.js')
 
 const utilityRegistry = {
   PropertyExternalId: function (url, cordinatesObject) {
     try {
+      if (!cordinatesObject) throw new Error('cordinatesObject required!')
       if (!url) throw new Error('URL is missing...')
 
       if (cordinatesObject) {
@@ -29,8 +32,7 @@ const utilityRegistry = {
           let hotelIdString =
             `${locationId}${hotelId}${uniqueIdentifier}${formattedHotelName}`.toLowerCase()
 
-          hotelIdString = hotelIdString.substring(0, 45)
-          return hotelIdString
+          return hotelIdString.substring(0, 45)
         } else {
           throw new Error('Hotel Id could not be extracted')
         }
@@ -82,7 +84,7 @@ const utilityRegistry = {
     } catch (error) {
       if (axios.isAxiosError(error)) {
         devLogger(
-          `Error in <getLocationDetails>: location details could not be collected`,
+          `Error in <getLocationDetails>: location details unavailable`,
           'warn'
         )
         return null
@@ -228,7 +230,7 @@ const utilityRegistry = {
 
       if (country?.toLowerCase() === 'united states') {
         const countryAlt = 'United States'
-        const continentAlt = continent
+        const continentAlt = continent || ''
         const stateMatchAlt = state
 
         mainDressObj.streetAlt = fullAddressRegexpMatch[1]
@@ -239,9 +241,9 @@ const utilityRegistry = {
         mainDressObj.postalCode = fullAddressRegexpMatch[3]?.match(/[{\[]/)
           ? otherAddress?.trim()
           : fullAddressRegexpMatch[3]?.trim()
-        mainDressObj.countryAlt = countryAlt
-        mainDressObj.stateAlt = stateMatchAlt
-        mainDressObj.continentAlt = continentAlt
+        mainDressObj.countryAlt = countryAlt || null
+        mainDressObj.stateAlt = stateMatchAlt || null
+        mainDressObj.continentAlt = continentAlt || null
         return mainDressObj
       }
 
@@ -249,12 +251,13 @@ const utilityRegistry = {
       const continentAlt = continent?.trim()
       const stateMatchAlt = otherStateDistrict?.trim()
 
-      mainDressObj.streetAlt = otherAddress?.trim()
+      mainDressObj.streetAlt = otherAddress?.trim() || null
       mainDressObj.cityAlt = otherCityAlt || null
-      mainDressObj.postalCode = extractPostalCode(postalCodeAlt)
-      mainDressObj.countryAlt = countryAlt?.trim() || otherCountryAlt?.trim()
-      mainDressObj.stateAlt = stateMatchAlt
-      mainDressObj.continentAlt = continentAlt?.trim()
+      mainDressObj.postalCode = extractPostalCode(postalCodeAlt) || null
+      mainDressObj.countryAlt =
+        countryAlt?.trim() || otherCountryAlt?.trim() || null
+      mainDressObj.stateAlt = stateMatchAlt || null
+      mainDressObj.continentAlt = continentAlt?.trim() || null
 
       function extractPostalCode (str) {
         if (!str) return null
@@ -263,7 +266,7 @@ const utilityRegistry = {
       }
       return mainDressObj
     } catch (e) {
-      devLogger(e.message, 'error')
+      devLogger(e.message, 'warn')
       return null
     }
   },
@@ -662,7 +665,7 @@ const utilityRegistry = {
     return Object.keys(ratings)?.length ? ratings : null
   },
   parseRankingString: function (rankingString) {
-    const cleanedString = rankingString.replace(',', '')
+    const cleanedString = rankingString.replace(',', '').trim()
     const regex = /^#(\d+)\sof\s(\d+)\shotels\sin\s(.+)$/
 
     const match = cleanedString?.match(regex)
@@ -927,6 +930,23 @@ const utilityRegistry = {
       } else {
         devLogger(`Identifier not found in url`, 'info')
       }
+    }
+  },
+  similarityThreshold: function (searchText, regionName, threshold = 0.8) {
+    try {
+      const searchWords = searchText.toLowerCase().split('_')
+      const regionWords = regionName.toLowerCase().split('_')
+
+      const firstSearchWord = searchWords[0]
+      const firstRegionWord = regionWords[0]
+
+      const similarity = similarityCheck.compareTwoStrings(
+        firstSearchWord,
+        firstRegionWord
+      )
+      return similarity >= threshold
+    } catch (e) {
+      devLogger(`error in <similarityThreshold>: ${e.message}`, 'error')
     }
   }
 }

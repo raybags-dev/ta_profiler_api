@@ -1,4 +1,5 @@
 const { path, sqlite3, fs } = require('../../modules/nativeModules.js')
+const { logger, devLogger } = require('../../../middleware/loggers.js')
 
 const { NODE_ENV } = process.env
 const isProduction = NODE_ENV === 'production'
@@ -23,7 +24,7 @@ try {
     fs.writeFileSync(dbPath, '', { mode: 0o600 })
   }
 } catch (error) {
-  console.error(`Error ensuring database file exists: ${error.message}`)
+  devLogger(`Error ensuring database file exists: ${error.message}`, 'error')
 }
 
 const db = new sqlite3.Database(
@@ -31,9 +32,9 @@ const db = new sqlite3.Database(
   sqlite3.OPEN_READWRITE | sqlite3.OPEN_CREATE,
   err => {
     if (err) {
-      console.error(`Error connecting to <ta_profiles> db: ${err.message}`)
+      devLogger(`Error connecting to <ta_profiles> db: ${err.message}`, 'error')
     } else {
-      console.info(`Connected to <ta_profiles> db`)
+      devLogger(`Connected to ta_profiles-db `, 'info')
     }
   }
 )

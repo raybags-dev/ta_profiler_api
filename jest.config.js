@@ -1,12 +1,13 @@
-const { path } = require('./src/modules/nativeModules.js')
-
 module.exports = {
+  testEnvironment: 'node',
+  verbose: true,
+  collectCoverage: true,
   transform: {
-    '^.+\\.js$': 'babel-jest'
+    '^.+\\.jsx?$': 'babel-jest',
+    '^.+\\.mjs$': 'babel-jest'
   },
   moduleNameMapper: {
-    '^@/(.*)$': '<rootDir>/$1'
+    '^node:([^/]+)$': '$1'
   },
-  setupFilesAfterEnv: ['./__tests__/setup.js'],
-  testPathIgnorePatterns: ['/__tests__/setup.js', '/node_modules/(?!chalk)']
+  transformIgnorePatterns: ['/node_modules/(?!cheerio)']
 }

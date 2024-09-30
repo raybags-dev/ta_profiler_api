@@ -1,7 +1,9 @@
 const db = require('./clients/dbConnector.js')
 
 const { toolRegistry } = require('../../tools/toolRegistry.js')
-const { logger, testDatabase } = toolRegistry
+const { testDatabase } = toolRegistry
+
+const { logger } = require('../../middleware/loggers.js')
 
 const {
   insertMainTableQuery

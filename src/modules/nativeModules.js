@@ -1,4 +1,5 @@
 const puppeteerExtra = require('puppeteer-extra')
+const puppeteerNormal = require('puppeteer')
 const puppeteerStealthPlugin = require('puppeteer-extra-plugin-stealth')
 
 const fsPromises = require('fs').promises
@@ -15,7 +16,6 @@ const { v4: uuidv4 } = require('uuid')
 const { promisify } = require('util')
 const { URL } = require('url')
 
-const cheerio = require('cheerio')
 const axios = require('axios')
 const path = require('path')
 
@@ -28,9 +28,13 @@ const cors = require('cors')
 const morgan = require('morgan')
 const bodyParser = require('body-parser')
 
+const similarityCheck = require('string-similarity')
+
 module.exports = {
   puppeteerStealthPlugin,
   createWriteStream,
+  similarityCheck,
+  puppeteerNormal,
   puppeteerExtra,
   PQueuePromise,
   fsPromises,
@@ -45,7 +49,6 @@ module.exports = {
   sqlite3,
   Storage,
   winston,
-  cheerio,
   morgan,
   crypto,
   axios,

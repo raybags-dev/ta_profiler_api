@@ -1,7 +1,10 @@
-const { fsPromises, path } = require('../modules/nativeModules.js')
+const path = require('path')
+const fsPromises = require('fs').promises
 
 const { HEADERS } = require('../../headers/headers.js')
-const { getGoogleSearchHeaders, getTAUrlHeaders } = HEADERS
+const enrichedHeaders = require('../../middleware/prepUtils.js')
+
+const { getGoogleSearchHeaders, getTAUrlHeaders } = enrichedHeaders(HEADERS)
 
 const {
   filterCorruptedAndLogObjects,
@@ -10,10 +13,10 @@ const {
   getServiceAccountStorage,
   validateAndSaveConfigs,
   extractTripAdvisorUrls,
+  collectTAPropertyUrls,
   setupBrowserWithProxy,
   searchGoogleAndParse,
   handleExceptions,
-  collect_TA_URLs,
   clearStopSignal,
   stopBrowser,
   loadConfigs,
@@ -21,8 +24,11 @@ const {
 } = require('./registryPipper.js')
 
 const { toolRegistry } = require('../../tools/toolRegistry.js')
-const { deleteChromeCustomFolder, devLogger, logger, pageNavigator } =
+const { deleteChromeCustomFolder, pageNavigator, loadFallbackUrlData } =
   toolRegistry
+
+const { logger, devLogger } = require('../../middleware/loggers.js')
+const { throttleHandler } = require('../../middleware/throttle.js')
 
 const controllerRegistry = {
   deduplicate: async function (req, res) {
@@ -189,14 +195,14 @@ const controllerRegistry = {
 
       return res.status(200).json({
         status: 200,
-        message: 'Successfully retrieved data.',
         total_count: total,
-        data: pageData,
         currentPage,
-        totalPages
+        totalPages,
+        message: 'Successfully retrieved data.',
+        data: pageData
       })
     } catch (error) {
-      console.error('Error:', error)
+      devLogger(`Error in <getCollectedProfiles>: ${error}`, 'error')
       return res.status(500).json({
         status: 500,
         message: 'Something went wrong!'
@@ -230,7 +236,7 @@ const controllerRegistry = {
       if (error.code === 'ENOENT') {
         throw new Error('File not found!')
       }
-      console.log(error.message)
+      devLogger(error.message, 'error')
       return error
     }
   },
@@ -243,38 +249,66 @@ const controllerRegistry = {
         res.status(200).json('No active browser instance detected')
       }
     } catch (error) {
-      console.error('Error stopping process:', error.message)
+      devLogger(
+        `Error stopping process in <killbrowserInstance>: ${error.message}`,
+        'error'
+      )
       logger('Error Occured: Process could not be stopped', 'error')
       res.status(500).send('Error stopping process')
     }
   },
   handleProfileCreation: async function (req, res) {
-    try {
-      logger('Crawling individual properties initiated....')
-      await controllerRegistry.startCrawling()
-      return res.status(200).json({
-        status: 'Process started...',
-        isDone: false,
-        message: 'property profiles collection initiated....'
-      })
-    } catch (error) {
-      console.error('Error:', error.message)
-      return res.status(500).json({
-        status: 'failed',
-        message: error.message || 'Something went wrong'
-      })
-    }
+    await throttleHandler(req, res, async (req, res) => {
+      try {
+        logger('Crawling individual properties initiated....')
+
+        const process_res = await controllerRegistry.startCrawling(req, res)
+        if (process_res && process_res.isStop) {
+          return devLogger(
+            `Crawling process exited early - STOP signal accepted`,
+            'info'
+          )
+        }
+
+        return res.status(200).json({
+          status: 'spider running...',
+          isDone: false,
+          message: 'profile collection underway. Check back later'
+        })
+      } catch (error) {
+        devLogger(`Error in profile creation: ${error.message}`, 'error')
+        return res.status(500).json({
+          status: 'failed',
+          message: error.message || 'Something went wrong'
+        })
+      }
+    })
   },
-  startCrawling: async function () {
+  startCrawling: async function (req, res) {
     try {
-      const requestStatus = await collectSingleTripAdvisorData()
+      const requestStatus = await collectSingleTripAdvisorData(req, res)
+
+      if (requestStatus.isStop) return requestStatus
 
       if (requestStatus.status === 'failed') {
         logger(requestStatus.message, 'error')
       }
       logger('Crawling process completed.')
     } catch (error) {
-      console.warn('Error during crawling:', error.message)
+      const msg = 'Cannot read properties of null'
+
+      if (error.message.includes(msg)) {
+        logger(
+          `Urls could not be loaded. Check localData/ta_endpoints.txt`,
+          'warn'
+        )
+        return null
+      }
+
+      devLogger(
+        `Error during crawling in <startCrawling>: ${error.message}`,
+        'warn'
+      )
     }
   },
   sanitizeChromeCustomProfile: async function (req, res) {
@@ -318,7 +352,7 @@ const controllerRegistry = {
         })
       }
     } catch (error) {
-      console.error('Error during sanitization process:', error.message)
+      devLogger(`Error during sanitization process: ${error.message}`)
       logger(
         'Error in <sanitizeChromeCustomProfile>: Failed to sanitize custom folder!',
         'error'
@@ -337,7 +371,7 @@ const controllerRegistry = {
 
       return res.status(200).json(configs)
     } catch (error) {
-      console.error('Error:', error.message)
+      devLogger(`Error in <serveConfigurations>: ${error.message}`, 'error')
       return res.status(500).json({
         status: 'failed',
         message: error.message || 'Something went wrong'
@@ -349,15 +383,17 @@ const controllerRegistry = {
       const requiredFields = [
         'headless_mode',
         'headless_custom_profile',
-        'dev_port',
         'save_to_fs',
+        'save_to_db',
         'use_proxy',
+        'stop_crawling_in',
         'save_to_cloud',
         'profile_count_depth',
         'regional_property_total_count',
         '_search_text'
       ]
 
+      // Check if request body exists
       if (!req.body) {
         return res.status(404).json({
           status: 'failed',
@@ -367,19 +403,51 @@ const controllerRegistry = {
 
       const client_configs = req.body
 
+      // Find missing fields
       const missingFields = requiredFields.filter(
         field => !(field in client_configs)
       )
 
       if (missingFields.length > 0) {
+        let msg = `Missing required fields: [ ${missingFields.join(', ')} ]`
+        devLogger(`invalid configuration object: ${msg}`, 'error')
         return res.status(400).json({
           status: 'failed',
-          message: `Missing required configuration fields: ${missingFields.join(
-            ', '
-          )}`
+          message: msg
         })
       }
 
+      // Find extra fields that are not in requiredFields
+      const extraFields = Object.keys(client_configs).filter(
+        field => !requiredFields.includes(field)
+      )
+
+      if (extraFields.length > 0) {
+        const msg = `Invalid config entries: [${extraFields.join(
+          ', '
+        )}]. Remove these fields and try again.`
+        devLogger(`Error in <setConfigurations> | ${msg}`, 'error')
+        return res.status(400).json({
+          status: 'failed',
+          message: msg
+        })
+      }
+
+      const savedConfigs = await handleExceptions(loadConfigs)()
+
+      // Check if the new configurations are identical to the current ones
+      const hasChanges = requiredFields.some(
+        field => client_configs[field] !== savedConfigs[field]
+      )
+
+      if (!hasChanges) {
+        return res.status(200).json({
+          status: 'done',
+          message: 'request acknowledged.'
+        })
+      }
+
+      // If changes are detected, proceed with saving the new configurations
       const isConfigsSaved = await handleExceptions(validateAndSaveConfigs)(
         client_configs
       )
@@ -397,7 +465,7 @@ const controllerRegistry = {
         })
       }
 
-      logger('configurations saved', 'info')
+      logger('Configurations saved', 'info')
       return res.status(200).json({
         status: 'success',
         message: 'Configurations saved successfully.',
@@ -412,100 +480,113 @@ const controllerRegistry = {
     }
   },
   updateTAHeaders: async function (req, res) {
-    clearStopSignal()
-    const { type, key_word: searchTerm } = req.body
-
-    // *** NOT IMPLIMENTED ***//
-    if (type !== 'regional_search') {
-      return res.status(501).json({
-        status: 'incomplete',
-        isHeadersUpdated: false,
-        message: {}
-      })
-    }
-    // *** NOT IMPLIMENTED ***//
-
-    let isNewBrowserNeeded = true
-    const headers_file = 'headers/headers.js'
-
-    if (!type || !searchTerm) {
-      devLogger(`Invalid input. expected argument count (2)`, 'error')
-      return res.status(403).json({
-        status: 'error',
-        message:
-          'Invalid input in <updateTAHeaders> - expected argument count (2)'
-      })
-    }
-
-    try {
-      if (shouldStop()) {
-        devLogger(
-          'Stop signal received. Regional search process stopped',
-          'warn'
-        )
-        return res
-          .status(400)
-          .json({ status: 'error', message: 'Process stopped' })
-      }
-
-      const { _search_text: defaultSearchText, use_proxy } =
-        await handleExceptions(loadConfigs)()
-
-      const searchText = searchTerm || defaultSearchText
-
-      const googleSearchResult = await searchGoogleAndParse(
-        searchText,
-        getGoogleSearchHeaders
-      )
-
-      if (!googleSearchResult) {
-        return res.status(404).json({
-          status: 'error',
-          message: 'Failed to collect BaseUrl, try again'
-        })
-      }
-
-      const allUrls = extractTripAdvisorUrls(googleSearchResult)
-      const urlsRegexp = /"urls":\[(.*?)\]/
-      const urlsMatch = googleSearchResult.match(urlsRegexp)
-
-      const collectedBaseUrls = urlsMatch
-        ? JSON.parse(`[${urlsMatch[1]}]`).join('\n')
-        : allUrls
-
-      if (!collectedBaseUrls) {
-        devLogger('No "urls" array found.', 'info')
-        return res.status(404).json({
-          status: 'error',
-          message: 'No "BaseUrl" was collected for this search'
-        })
-      }
-
-      const targetUrl = controllerRegistry.getTargetUrl(collectedBaseUrls)()
-
-      const extracted_headers =
-        await controllerRegistry.extractTripAdvisorHeaders(
-          use_proxy,
-          isNewBrowserNeeded,
-          targetUrl,
-          type,
-          headers_file
-        )
-
+    await throttleHandler(req, res, async (req, res) => {
       clearStopSignal()
+      const { type, key_word: searchTerm } = req.body
 
-      return res.status(200).json({
-        status: 'success',
-        isHeadersUpdated: true,
-        message: extracted_headers
-      })
-    } catch (error) {
-      devLogger(`Error: ${error.message}`, 'error')
-      return res.status(500).json({
-        status: 'error',
-        message: error.message
-      })
-    }
+      // *** SEARCH TYPE NOT IMPLIMENTED ***//
+      if (type !== 'regional_search') {
+        return res.status(501).json({
+          status: 'incomplete',
+          isHeadersUpdated: false,
+          message: {}
+        })
+      }
+      // *** NOT IMPLIMENTED ***//
+
+      let isNewBrowserNeeded = true
+      const headers_file = 'headers/headers.js'
+
+      if (!type || !searchTerm) {
+        devLogger(`Invalid input. expected argument count (2)`, 'error')
+        return res.status(403).json({
+          status: 'error',
+          message:
+            'Invalid input in <updateTAHeaders> - expected argument count (2)'
+        })
+      }
+
+      try {
+        if (shouldStop()) {
+          devLogger(
+            'Stop signal received. Regional search process stopped',
+            'warn'
+          )
+          return res
+            .status(400)
+            .json({ status: 'error', message: 'Process stopped' })
+        }
+
+        const { _search_text: defaultSearchText, use_proxy } =
+          await handleExceptions(loadConfigs)()
+
+        const searchText = searchTerm || defaultSearchText
+
+        const googleSearchResult = await searchGoogleAndParse(
+          searchText,
+          getGoogleSearchHeaders
+        )
+
+        if (!googleSearchResult) {
+          return res.status(404).json({
+            status: 'error',
+            message: 'Failed to collect BaseUrl, try again'
+          })
+        }
+
+        const allUrls = extractTripAdvisorUrls(googleSearchResult)
+        const urlsRegexp = /"urls":\[(.*?)\]/
+        const urlsMatch = googleSearchResult.match(urlsRegexp)
+
+        const collectedBaseUrls = urlsMatch
+          ? JSON.parse(`[${urlsMatch[1]}]`).join('\n')
+          : allUrls
+
+        if (!collectedBaseUrls) {
+          devLogger(
+            'Header extraction failed | Could not get regional baseUrl.',
+            'info'
+          )
+          return res.status(404).json({
+            status: 'error',
+            message: 'Header extraction failed | Could not get regional baseUrl'
+          })
+        }
+
+        const targetUrl = controllerRegistry.getTargetUrl(collectedBaseUrls)()
+
+        const extracted_headers =
+          await controllerRegistry.extractTripAdvisorHeaders(
+            use_proxy,
+            isNewBrowserNeeded,
+            targetUrl,
+            type,
+            headers_file
+          )
+
+        clearStopSignal()
+
+        if (extracted_headers && Object.keys(extracted_headers)) {
+          return res.status(200).json({
+            status: 'success',
+            isHeadersUpdated: true,
+            message: extracted_headers
+          })
+        }
+
+        return res.status(201).json({
+          status: 'success',
+          isHeadersUpdated: true,
+          message: 'your request has been acknoledged'
+        })
+      } catch (error) {
+        devLogger(error.message, 'error')
+        return res.status(500).json({
+          status: 'error',
+          message: error.message
+        })
+      }
+    })
   },
   extractTripAdvisorHeaders: async function (
     use_proxy,
@@ -556,13 +637,17 @@ const controllerRegistry = {
           type === 'regional_search' &&
           Object.keys(headersObject).length > 0
         ) {
-          devLogger(`Headers extracted: ${JSON.stringify(headersObject)}`)
           newHeadersExtracted = true
 
           old_headers.getTAUrlHeaders = headersObject
 
           await controllerRegistry.saveHeadersToFile(headers_file, old_headers)
 
+          devLogger(
+            `Headers extracted and update completed: ${JSON.stringify(
+              Object.keys(headersObject)
+            )}`
+          )
           return headersObject
         } else {
           devLogger(`Attempt ${attempts + 1} failed with status: ${status}`)
@@ -570,13 +655,6 @@ const controllerRegistry = {
 
         await page.close()
       } catch (e) {
-        if (e.message.includes('Target closed')) {
-          logger(
-            `Issue in <extractTripAdvisorHeaders>: The browser or page was closed unexpectedly: ${e.message}`,
-            'error'
-          )
-        }
-
         devLogger(`Attempt ${attempts + 1} failed with error: ${e}`)
       } finally {
         if (browser) {
@@ -586,7 +664,7 @@ const controllerRegistry = {
 
       attempts++
       if (attempts < retries && !newHeadersExtracted) {
-        devLogger(`Retrying... (${attempts + 1}/${retries})`, 'error')
+        devLogger(`Retrying... (${attempts + 1}/${retries})`, 'warn')
       }
     }
 
@@ -637,32 +715,48 @@ const controllerRegistry = {
     }
   },
   collectPropertyUrls: async function (req, res) {
-    try {
-      const response = await collect_TA_URLs(req, res)
+    await throttleHandler(req, res, async (req, res) => {
+      try {
+        const response = await collectTAPropertyUrls(req, res)
 
-      if (response.isDone && response.data.length) {
-        return res.status(202).json({
-          message: 'Url collection process completed successfully!',
-          data: response.data
-        })
+        if (response.isDone && response.data.length) {
+          return res.status(202).json({
+            message: 'Url collection completed',
+            data: response.data
+          })
+        }
+        // if process terminated early, return urls response data already collected.
+        if (!response?.isDone && !response.data?.length) {
+          let readyData = null
+          const alreadyCollectedUrlData = await loadFallbackUrlData()
+
+          if (alreadyCollectedUrlData && alreadyCollectedUrlData != '') {
+            readyData = alreadyCollectedUrlData
+          }
+
+          return res.status(206).json({
+            message: `${
+              (readyData &&
+                'Url collection process exited early | this is the currently available data') ||
+              'No data was collected'
+            }`,
+            data: [readyData]
+          })
+        }
+        // incase prxy errors occure, return
+        if (response.ErrorCode === 502) {
+          return res.status(504).json({
+            error: 'Gateway timeout',
+            message: 'The server did not receive a timely response.'
+          })
+        }
+      } catch (e) {
+        devLogger(e, 'warn')
+        return res
+          .status(500)
+          .json({ Error: 'Server error', message: 'Something went wrong!' })
       }
-      if (!response?.isDone && !response.data?.length) {
-        return res.status(404).json({
-          message: 'No endpoints were collected. Please try again later'
-        })
-      }
-      if (response.ErrorCode === 502) {
-        return res.status(504).json({
-          error: 'Gateway timeout',
-          message: 'The server did not receive a timely response.'
-        })
-      }
-    } catch (e) {
-      devLogger(e, 'warn')
-      return res
-        .status(500)
-        .json({ Error: 'Server error', message: 'Something went wrong!' })
-    }
+    })
   }
 }
 

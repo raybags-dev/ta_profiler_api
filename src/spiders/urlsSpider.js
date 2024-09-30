@@ -1,10 +1,15 @@
-const { cheerio, fsPromises } = require('../modules/nativeModules.js')
+const cheerio = require('cheerio')
+const fsPromises = require('fs').promises
 
 const { toolRegistry } = require('../../tools/toolRegistry.js')
-const { devLogger, pageNavigator } = toolRegistry
+const { pageNavigator, ensureFilesExist, handleFrameDetachError } = toolRegistry
+
+const { devLogger } = require('../../middleware/loggers.js')
 
 const { HEADERS } = require('../../headers/headers.js')
-const { getTAUrlHeaders } = HEADERS
+const enrichedHeaders = require('../../middleware/prepUtils.js')
+
+const { getTAUrlHeaders } = enrichedHeaders(HEADERS)
 
 const {
   setupBrowserWithProxy,
@@ -14,7 +19,9 @@ const {
 const { handleExceptions } = require('../../middleware/errors.js')
 const { loadConfigs } = require('../../configurations/ochestrator.js')
 
-async function collect_TA_URLs (req, res) {
+async function collectTAPropertyUrls (req, res) {
+  await ensureFilesExist()
+
   clearStopSignal()
   // load configurations from local config file
   const configs_ = await handleExceptions(loadConfigs)()
@@ -25,7 +32,6 @@ async function collect_TA_URLs (req, res) {
   let use_proxy
   let limiter
 
-  // conigs from client
   const {
     use_proxy: use_proxy_from_client,
     regional_property_total_count,
@@ -46,8 +52,7 @@ async function collect_TA_URLs (req, res) {
     ? (limiter = regional_property_total_count)
     : (limiter = limiter_from_configs)
 
-  const propertyFilePath = 'localData/ta_endpoints.txt'
-  await fsPromises.truncate(propertyFilePath, 0)
+  await appendPropertyUrlData(false, {}, true)
 
   let isNewBrowserNeeded = true
   let pageInterval = 30
@@ -55,10 +60,8 @@ async function collect_TA_URLs (req, res) {
   let concurrency = 5
   let pagesToProcessPerInterval = 6
   let totalSearchResultCount = Infinity
-  const baseUrlContent = await fsPromises.readFile(
-    'localData/ta_regionalEndpoint.txt',
-    'utf-8'
-  )
+
+  const baseUrlContent = await getBaseUrls('ta_regionalEndpoint.txt')
 
   if (!baseUrlContent) {
     devLogger(`baseUrl could not be found!`, 'warn')
@@ -69,20 +72,19 @@ async function collect_TA_URLs (req, res) {
     }
   }
 
-  const baseUrlArray = baseUrlContent.split('\n').filter(Boolean)
-  const baseUrl =
-    baseUrlArray.length > 0
-      ? baseUrlArray[final_url_index] !== undefined
-        ? baseUrlArray[final_url_index]
-        : baseUrlArray[0]
-      : null
+  const { baseUrl, regionName } = computeBaseUrl(
+    baseUrlContent,
+    final_url_index
+  )
+
+  devLogger(`Extracting property urls from ${baseUrl} in ${regionName}`)
 
   if (!baseUrl) {
-    devLogger('No valid base URL found!', 'warn')
+    devLogger('unable to retrieve baseUrl from <computeBaseUrl>', 'warn')
     return {
       isDone: false,
       isContentPageAvailable: false,
-      error: 'No valid base URL found!'
+      error: 'no valid baseUrl found!'
     }
   }
 
@@ -92,12 +94,12 @@ async function collect_TA_URLs (req, res) {
     const { default: PQueue } = await import('p-queue')
 
     const queue = new PQueue({ concurrency })
-    devLogger('Processing page: 1', 'info')
+    devLogger('processing page: 1', 'info')
 
     const page = await browser.newPage()
     await page.setExtraHTTPHeaders(getTAUrlHeaders)
 
-    devLogger(`\n\n> Next Page URL: ${baseUrl}`, 'info')
+    devLogger(`\n\n> next page: ${baseUrl}`, 'info')
 
     await pageNavigator(page, baseUrl)
 
@@ -118,25 +120,13 @@ async function collect_TA_URLs (req, res) {
 
     devLogger(`${totalSearchResultCount}`, 'info')
 
-    const propertyUrls = []
-
-    const element1 = $('div.WTWEM.w._Z')
-    const element2 = $('.EJmPL._T.e.bADWL._T.PnJDh .NXAUb._T')
-
-    const extractHref = elements => {
-      elements.each((index, element) => {
-        const anchorElement = $(element).find('a')
-        if (anchorElement.length) {
-          const url = anchorElement.attr('href')
-          if (url) {
-            propertyUrls.push(`https://www.tripadvisor.com${url}`)
-          }
-        }
-      })
-    }
-
-    extractHref(element1)
-    extractHref(element2)
+    // extract property urls
+    const propertyUrls = extractPropertyUrls($, [
+      'div.WTWEM.w._Z',
+      '.EJmPL._T.e.bADWL._T.PnJDh .NXAUb._T',
+      'div[data-automation="hotel-card-title"]',
+      'div.biGQs._P.pZUbB.hmDzD'
+    ])
 
     devLogger(`URLs processed: ${propertyUrls.length}`, 'info')
 
@@ -146,7 +136,11 @@ async function collect_TA_URLs (req, res) {
       const urlsToAppend = uniqueUrlArray.join(',\n')
 
       if (urlsToAppend.trim()) {
-        await fsPromises.appendFile(propertyFilePath, urlsToAppend, 'utf-8')
+        await appendPropertyUrlData(
+          false,
+          { processData: true, data: urlsToAppend },
+          false
+        )
       }
 
       devLogger(`Page 1 processed`, 'info')
@@ -195,25 +189,12 @@ async function collect_TA_URLs (req, res) {
             const responseHTML = await page.content()
             const $ = cheerio.load(responseHTML)
 
-            const propertyUrls = []
-
-            const element1 = $('div.WTWEM.w._Z')
-            const element2 = $('.EJmPL._T.e.bADWL._T.PnJDh .NXAUb._T')
-
-            const extractHref = elements => {
-              elements.each((index, element) => {
-                const anchorElement = $(element).find('a')
-                if (anchorElement.length) {
-                  const url = anchorElement.attr('href')
-                  if (url) {
-                    propertyUrls.push(`https://www.tripadvisor.com${url}`)
-                  }
-                }
-              })
-            }
-
-            extractHref(element1)
-            extractHref(element2)
+            const propertyUrls = extractPropertyUrls($, [
+              'div.WTWEM.w._Z',
+              '.EJmPL._T.e.bADWL._T.PnJDh .NXAUb._T',
+              'div[data-automation="hotel-card-title"]',
+              'div.biGQs._P.pZUbB.hmDzD'
+            ])
 
             devLogger(`URLs processed: ${propertyUrls.length}`, 'info')
 
@@ -229,10 +210,10 @@ async function collect_TA_URLs (req, res) {
             const urlsToAppend = `,\n${uniqueUrlArray.join(',\n')}`
 
             if (urlsToAppend.trim()) {
-              await fsPromises.appendFile(
-                propertyFilePath,
-                urlsToAppend,
-                'utf-8'
+              await appendPropertyUrlData(
+                false,
+                { processData: true, data: urlsToAppend },
+                false
               )
             }
 
@@ -246,8 +227,7 @@ async function collect_TA_URLs (req, res) {
       await Promise.all(tasks)
     }
 
-    const fileContent = await fsPromises.readFile(propertyFilePath, 'utf-8')
-    const collectedUrls = fileContent.split('\n').filter(Boolean)
+    const collectedUrls = await appendPropertyUrlData(true, {}, false)
 
     devLogger(`Collected URLs: ${collectedUrls.length}`, 'info')
 
@@ -255,19 +235,16 @@ async function collect_TA_URLs (req, res) {
       ? { error: false, isDone: true, data: collectedUrls }
       : { error: true, isDone: false, data: [] }
   } catch (error) {
-    let testMsg1 = `Navigating frame was detached`
-    let testMsg2 = `Waiting for selector`
-    if (error.message.includes(testMsg1) || error.message.includes(testMsg2)) {
-      devLogger(`STOP signal received - request process stopped`, 'warn')
-      return { isDone: false, data: [], error: null }
-    }
+    const frameErrorResult = handleFrameDetachError(error)
+
+    if (frameErrorResult) return frameErrorResult
+
     devLogger(`Error: ${error.message}`, 'error')
     return { isDone: false, data: [], error: error.message }
   } finally {
     await browser.close()
   }
 }
-
 function extractTotalCount ($, entirePageHTML, limiter) {
   if (limiter && limiter > 0) {
     devLogger(`Limiting regional url collection to count: ${limiter}\n`, 'info')
@@ -309,5 +286,130 @@ function extractTotalCount ($, entirePageHTML, limiter) {
   devLogger(`Total search results: ${totalCount} `, 'info')
   return totalCount || null
 }
+async function getBaseUrls (filePath) {
+  if (!filePath)
+    throw new Error(
+      'baseUrl file path required | Expected 1 argument, received null'
+    )
+  try {
+    const content = await fsPromises.readFile(`localData/${filePath}`, 'utf-8')
+    return content ? content : null
+  } catch (e) {
+    devLogger(`Could not get baseUrls content | ${e}`, 'error')
+  }
+}
+async function appendPropertyUrlData (
+  read_data = false,
+  { processData = false, data = '' } = {},
+  trunc_file = false
+) {
+  try {
+    const filepath = `localData/ta_endpoints.txt`
+    if (!filepath || filepath == undefined)
+      throw new Error(
+        'error in <appendPropertyUrlData>, filepath returned null '
+      )
 
-module.exports = { collect_TA_URLs }
+    if (read_data) {
+      const data_string = await fsPromises.readFile(filepath, 'utf-8')
+      const filtered_data = data_string.split('\n').filter(Boolean)
+      devLogger(`URL file object count: ${filtered_data.length}`, 'info')
+      return filtered_data
+    }
+
+    if (trunc_file) {
+      devLogger(`Preparing file ${filepath} for writes...`, 'info')
+      await fsPromises.truncate(filepath, 0)
+      devLogger(`File ready`, 'info')
+      return
+    }
+
+    if (processData && data !== '') {
+      await fsPromises.appendFile(filepath, data, 'utf-8')
+      devLogger(`Data appended to file ${filepath} successfully.`, 'info')
+    } else {
+      devLogger(`No data processed for file ${filepath}`, 'info')
+    }
+
+    return true
+  } catch (error) {
+    devLogger(
+      `Failed to append data to file ${filepath}: ${error.message}`,
+      'error'
+    )
+    return false
+  }
+}
+function extractPropertyUrls ($, elementSelectors) {
+  const propertyUrls = new Set()
+  try {
+    const extractHref = elements => {
+      let foundUrl = false
+      elements.each((index, element) => {
+        const anchorElement = $(element).find('a')
+        if (anchorElement.length) {
+          const url = anchorElement.attr('href')
+          if (url && url.startsWith('/Hotel_Review')) {
+            propertyUrls.add(`https://www.tripadvisor.com${url}`)
+            foundUrl = true
+          }
+        }
+      })
+      return foundUrl
+    }
+
+    for (const selector of elementSelectors) {
+      const elements = $(selector)
+      if (elements.length) {
+        if (extractHref(elements)) {
+          break
+        }
+      }
+    }
+  } catch (error) {
+    devLogger(
+      `Error extracting property urls in <extractPropertyUrls>: ${error.message}`,
+      'error'
+    )
+  }
+  return propertyUrls.size > 0 ? Array.from(propertyUrls) : []
+}
+function computeBaseUrl (baseUrlContent, final_url_index = null) {
+  try {
+    const regex =
+      /https:\/\/www\.tripadvisor\.com\/Hotels-g\d+-(?!\d+)(?:(?!-)[a-zA-Z]{5,}-(?!\d+)[a-zA-Z]+|[a-zA-Z]+)-Hotels\.html?/
+
+    const baseUrlArray = baseUrlContent.split(/[\n,]+/).filter(Boolean)
+    let baseUrl = null
+
+    if (baseUrlArray.length > 0) {
+      if (
+        final_url_index !== null &&
+        baseUrlArray[final_url_index] !== undefined
+      ) {
+        baseUrl = baseUrlArray[final_url_index]
+      } else {
+        const matchedUrls = baseUrlArray.filter(url => regex.test(url))
+        baseUrl = matchedUrls.length > 0 ? matchedUrls[0] : baseUrlArray[0]
+      }
+
+      // Extract regionName from baseUrl
+      if (baseUrl) {
+        const urlPattern =
+          /^https:\/\/www\.tripadvisor\.com\/Hotels-g\d+-([^-]+)(?:-[^-]+)?-Hotels\.html$/
+        const match = baseUrl.match(urlPattern)
+        if (match) {
+          let regionName = match[1]
+          regionName = regionName.replace(/-/g, '_')
+          regionName = `${regionName}_region_set_group`.toLowerCase()
+          return { baseUrl, regionName }
+        }
+      }
+    }
+    return { baseUrl: null, regionName: null }
+  } catch (error) {
+    logger(`Error in <computeBaseUrl> func: ${error.message}`, 'error')
+    throw error
+  }
+}
+module.exports = { collectTAPropertyUrls }

@@ -15,11 +15,11 @@ async function validateAndPrepareConfigs (configs) {
   const REQUIRED_KEYS = [
     'headless_mode', // Boolean: Whether to run in headless mode or not.
     'headless_custom_profile', // String: Path to the custom headless browser profile.
-    'dev_port', // Integer: The port number the development server should use.
     'save_to_fs', // Boolean: Save data to the local filesystem.
     'save_to_db', // Boolean: Save data to the database.
     'use_proxy', // Boolean: Use a proxy for web requests.
     'save_to_cloud', // Boolean: Save data to the cloud.
+    'stop_crawling_in', // backoff time interval in milliseconds
     'profile_count_depth', // String: Used to define the depth of profile processing.
     'regional_property_total_count', // String: Total count of regional properties (nullable).
     '_search_text' // String: The search text used for filtering or querying data.
@@ -31,7 +31,7 @@ async function validateAndPrepareConfigs (configs) {
     'save_to_cloud',
     'use_proxy'
   ]
-  const INT_KEYS = ['dev_port']
+  const INT_KEYS = ['profile_count_depth', 'stop_crawling_in']
 
   REQUIRED_KEYS.forEach(key => {
     if (!(key in configs)) {
@@ -54,7 +54,6 @@ async function validateAndPrepareConfigs (configs) {
   validateSavingOptions(configs)
   return configs
 }
-
 /**
  * Function to validate saving options in the configuration.
  * Ensures that at least one of 'save_to_fs', 'save_to_cloud', or 'save_to_db' is enabled.
@@ -108,7 +107,6 @@ function parseInteger (value) {
   const intValue = parseInt(value, 10)
   if (isNaN(intValue)) {
     return 'null'
-    // throw new Error('Invalid integer value')
   }
   return intValue
 }
@@ -128,10 +126,10 @@ async function loadConfigs () {
   try {
     const fileContent = await fsPromises.readFile(configFilePath, 'utf-8')
     const configs = JSON.parse(fileContent)
-    let och_folder = configs['headless_custom_profile']
+    let custom_folder = configs['headless_custom_profile']
 
-    if (!och_folder || och_folder === '') {
-      och_folder = 'default_puppeter_folder'
+    if (!custom_folder || custom_folder === '') {
+      custom_folder = 'customProfile'
     }
     return validateAndPrepareConfigs(configs)
   } catch (e) {

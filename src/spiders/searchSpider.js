@@ -1,9 +1,15 @@
-const { cheerio, fsPromises } = require('../modules/nativeModules.js')
+const cheerio = require('cheerio')
+const fsPromises = require('fs').promises
+
+const { logger, devLogger } = require('../../middleware/loggers.js')
+const { throttleHandler } = require('../../middleware/throttle.js')
+
+const { utilityRegistry } = require('../utils/utilities.js')
+const { similarityThreshold } = utilityRegistry
 
 const { toolRegistry } = require('../../tools/toolRegistry.js')
-const { logger, devLogger, pageNavigator } = toolRegistry
+const { pageNavigator, ensureFilesExist, handleFrameDetachError } = toolRegistry
 
-const { HEADERS } = require('../../headers/headers.js')
 const {
   setupBrowserWithProxy,
   shouldStop,
@@ -15,102 +21,123 @@ const {
 } = require('../../middleware/handleCookieChallenge.js')
 const { loadConfigs } = require('../../configurations/ochestrator.js')
 
-const { getGoogleSearchHeaders } = HEADERS
+const { HEADERS } = require('../../headers/headers.js')
+const enrichedHeaders = require('../../middleware/prepUtils.js')
+const { getGoogleSearchHeaders } = enrichedHeaders(HEADERS)
 
 async function collectTAregionalBaseUrl (req, res) {
-  clearStopSignal()
-  const baseUrlFilePath = 'localData/ta_regionalEndpoint.txt'
+  await throttleHandler(req, res, async (req, res) => {
+    await ensureFilesExist()
+    clearStopSignal()
+    const baseUrlFilePath = 'localData/ta_regionalEndpoint.txt'
 
-  if (!req.query.region) {
-    return res.status(400).json({
-      error: true,
-      isDone: false,
-      message: 'Search keyword required!'
-    })
-  }
-  const searchTerm = req.query.region
-
-  const baseUrlArray = []
-
-  try {
-    if (shouldStop()) {
-      devLogger('Stop signal received. Regional search Process stopped', 'warn')
-      throw new Error('process')
+    if (!req.query.region) {
+      return res.status(400).json({
+        error: true,
+        isDone: false,
+        message: 'Search keyword required!'
+      })
     }
-    await fsPromises.truncate(baseUrlFilePath, 0)
+    const searchTerm = req.query.region
 
-    const configs_ = await handleExceptions(loadConfigs)()
-    const custom_search_text = configs_._search_text
+    const baseUrlArray = []
 
-    let searchText = ''
-    if (searchTerm && searchTerm !== undefined) {
-      searchText = searchTerm
-    } else {
-      searchText = custom_search_text
-    }
-
-    const googleSextResult = await searchGoogleAndParse(
-      searchText,
-      getGoogleSearchHeaders
-    )
-
-    if (googleSextResult) {
-      const allUrls = extractTripAdvisorUrls(googleSextResult)
-      const urlsRegexp = /"urls":\[.*?()\]/
-      const urlsMatch = googleSextResult.match(urlsRegexp)
-
-      let urlsToAppend
-      if (urlsMatch) {
-        const urlsString = urlsMatch[1]
-        baseUrlArray.push(JSON.parse(urlsString))
-        const urlsArray = JSON.parse(`[${urlsString}]`)
-        urlsToAppend = urlsArray.join('\n')
+    try {
+      if (shouldStop()) {
+        devLogger('Process stopped', 'info')
+        throw new Error('Search process voided..')
       }
 
-      const collectedBaseUrls = urlsToAppend || allUrls
+      const configs_ = await handleExceptions(loadConfigs)()
+      const custom_search_text = configs_._search_text
 
-      if (collectedBaseUrls) {
-        await fsPromises.writeFile(baseUrlFilePath, collectedBaseUrls, 'utf-8')
-        devLogger(`Base URLs saved to ${baseUrlFilePath}`, 'info')
-        return res.status(200).json({
-          status: 'success',
-          isDone: true,
-          message: collectedBaseUrls
-        })
+      let searchText = ''
+      if (searchTerm && searchTerm !== undefined) {
+        searchText = searchTerm
       } else {
-        devLogger('No "urls" array found.', 'info')
+        searchText = custom_search_text
+      }
+
+      // return available results
+      const { baseUrlContent, baseUrl, regionName } = await getBaseUrl()
+      if (baseUrlContent && regionName) {
+        const isSimilar = similarityThreshold(searchText, regionName)
+
+        if (isSimilar || regionName == searchText) {
+          devLogger(`Loaded from cache...`, 'info')
+          return res.status(200).json({
+            status: 'success',
+            isDone: true,
+            message: baseUrlContent
+          })
+        }
+      }
+
+      const googleTextResult = await searchGoogleAndParse(
+        searchText,
+        getGoogleSearchHeaders
+      )
+
+      if (googleTextResult) {
+        const allUrls = extractTripAdvisorUrls(googleTextResult)
+        if (allUrls.error) {
+          return res.status(200).json({
+            status: 'success',
+            isDone: false,
+            message: 'Process stop'
+          })
+        }
+        const urlsRegexp = /"urls":\[.*?()\]/
+        const urlsMatch = googleTextResult?.match(urlsRegexp)
+
+        let urlsToAppend
+        if (urlsMatch) {
+          const urlsString = urlsMatch[1]
+          baseUrlArray.push(JSON.parse(urlsString))
+          const urlsArray = JSON.parse(`[${urlsString}]`)
+          urlsToAppend = urlsArray.join('\n')
+        }
+
+        const collectedBaseUrls = urlsToAppend || allUrls
+        console.log(`\n\n${allUrls}\n\n`)
+
+        if (collectedBaseUrls) {
+          await saveBaseUrlToFile(baseUrlFilePath, collectedBaseUrls)
+          devLogger(`Base URLs saved to ${baseUrlFilePath}`, 'info')
+
+          return res.status(200).json({
+            status: 'success',
+            isDone: true,
+            message: collectedBaseUrls
+          })
+        } else {
+          devLogger('No "urls" array found.', 'info')
+          return res.status(404).json({
+            error: false,
+            isDone: false,
+            baseUrlArrays: 'No "BaseUrl" was collected for this search'
+          })
+        }
+      } else {
         return res.status(404).json({
           error: false,
           isDone: false,
-          baseUrlArrays: 'No "BaseUrl" was collected for this search'
+          message: 'BaseUrl could not be collected. Try again later'
         })
       }
-    } else {
-      return res.status(404).json({
-        error: false,
+    } catch (error) {
+      devLogger(`Error in <collectTAregionalBaseUrl>:  ${error}`, 'error')
+      return res.status(500).json({
+        error: true,
         isDone: false,
-        message: 'BaseUrl could not be collected. Try again later'
+        message: error
       })
     }
-  } catch (error) {
-    devLogger(`Error: ${error.message}`, 'error')
-    return res.status(500).json({
-      error: true,
-      isDone: false,
-      message: error.message
-    })
-  }
-}
-function extractTripAdvisorUrls (text) {
-  const regex = /https:\/\/www\.tripadvisor\.com\/Hotels-g\d+-.*?\.html/g
-  const matches = text.match(regex) || []
-  const uniqueUrls = [...new Set(matches)]
-
-  return uniqueUrls.join(',\n')
+  })
 }
 async function searchGoogleAndParse (searchTerm, google_headers) {
   devLogger(
-    `\n\n> Searching for '${searchTerm}' property baseUrs on google initiated... `,
+    `\n> Search for '${searchTerm}' tripadvisor baseUrs initiated... `,
     'info'
   )
   let isNewBrowserNeeded = true
@@ -121,10 +148,8 @@ async function searchGoogleAndParse (searchTerm, google_headers) {
 
     const browser = await setupBrowserWithProxy(use_proxy, isNewBrowserNeeded)
     if (!browser) {
-      return devLogger(
-        `Failed to launch browser in  <searchGoogleAndParse>`,
-        'info'
-      )
+      devLogger(`Failed to launch browser in  <searchGoogleAndParse>`, 'info')
+      return
     }
 
     const page = await browser.newPage()
@@ -151,23 +176,89 @@ async function searchGoogleAndParse (searchTerm, google_headers) {
 
     return htmlContent
   } catch (error) {
-    let errMsg1 = 'Failed to launch the browser process!'
-    let errMsg2 = 'Waiting for selector'
-    let errMsg3 = `Navigating frame was detached`
+    const frameErrorResult = handleFrameDetachError(error)
 
-    if (error.message?.includes(errMsg1)) {
-      devLogger(`Failed to launch the browser process!`, 'error')
-      return
-    }
-    if (error.message?.includes(errMsg2) || error.message?.includes(errMsg3)) {
-      devLogger(`STOP signal received - request process stopped`, 'warn')
-      return
-    }
+    if (frameErrorResult) return frameErrorResult
 
-    devLogger(`Error in <searchGoogleAndParse>: ${error.message}`, 'error')
+    devLogger(`Error in <searchGoogleAndParse>: ${error}`, 'error')
     logger(error.message, 'error')
   }
 }
+function extractTripAdvisorUrls (text) {
+  try {
+    const regex = /https:\/\/www\.tripadvisor\.[a-z.]+\/Hotels-g\d+-.*?\.html/g
+    const matches = (text && text.match(regex)) || []
+
+    const updatedUrls = matches.map(url => url.replace(/\.co\.[a-z]+/, '.com'))
+
+    return [...new Set(updatedUrls)].join(',\n')
+  } catch (e) {
+    if (e instanceof TypeError && e.message.includes('text.match')) {
+      devLogger(`Search process voided..`, 'info')
+      return {
+        error: true,
+        isDone: false,
+        message: ''
+      }
+    }
+
+    logger(`Error in <extractTripAdvisorUrls>: ${e}`, 'error')
+    throw e
+  }
+}
+async function saveBaseUrlToFile (baseUrlFilePath, collectedBaseUrls) {
+  try {
+    await fsPromises.truncate(baseUrlFilePath, 0)
+    await fsPromises.writeFile(baseUrlFilePath, collectedBaseUrls, 'utf-8')
+    devLogger(`baseUrls saved in ${baseUrlFilePath}`, 'info')
+  } catch (e) {
+    devLogger(`Error in <saveBaseUrlToFile>: ${e}`)
+  }
+}
+async function getBaseUrl (final_url_index = null) {
+  try {
+    let baseUrlContent = await fsPromises.readFile(
+      'localData/ta_regionalEndpoint.txt',
+      'utf-8'
+    )
+
+    const regex =
+      /https:\/\/www\.tripadvisor\.com\/Hotels-g\d+-(?!\d+)(?:(?!-)[a-zA-Z]{5,}-(?!\d+)[a-zA-Z]+|[a-zA-Z]+)-Hotels\.html?/
+
+    const baseUrlArray = baseUrlContent.split(/[\n,]+/).filter(Boolean)
+    let baseUrl = null
+
+    if (baseUrlArray.length > 0) {
+      if (
+        final_url_index !== null &&
+        baseUrlArray[final_url_index] !== undefined
+      ) {
+        baseUrl = baseUrlArray[final_url_index]
+      } else {
+        const matchedUrls = baseUrlArray.filter(url => regex.test(url))
+        baseUrl = matchedUrls.length > 0 ? matchedUrls[0] : baseUrlArray[0]
+      }
+
+      // generate name
+      if (baseUrl) {
+        const urlPattern =
+          /^https:\/\/www\.tripadvisor\.com\/Hotels-g\d+-([^-]+)(?:-[^-]+)?-Hotels\.html$/
+        const match = baseUrl.match(urlPattern)
+        if (match) {
+          let regionName = match[1]
+          regionName = regionName.replace(/-/g, '_')
+          regionName = regionName.toLowerCase()
+          return { baseUrlContent, baseUrl, regionName }
+        }
+      }
+    }
+    return { baseUrl: null, regionName: null }
+  } catch (error) {
+    logger(`Error in <getBaseUrl> func: ${error}`, 'error')
+    throw error
+  }
+}
+
 module.exports = {
   collectTAregionalBaseUrl,
   searchGoogleAndParse,

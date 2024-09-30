@@ -58,7 +58,6 @@ const routes = [
   }
 ]
 
-// Register routes dynamically
 routes.forEach(route => {
   router.post(route.path, asyncMiddleware(route.handler))
 })
