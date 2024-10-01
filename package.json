@@ -1,11 +1,11 @@
 {
   "name": "trip-advisor-crawler",
-  "version": "1.0.1",
-  "description": "trip-advisor-api-sales-force",
+  "version": "1.0.2",
+  "description": "This is a web crawler API to facilitates scraping tripAdvisor property profiles and creating property profiles.",
   "main": "index.js",
   "type": "commonjs",
   "directories": {
-    "test": "__tests__"
+    "test": "tests"
   },
   "scripts": {
     "dev-start": "nodemon index.js",

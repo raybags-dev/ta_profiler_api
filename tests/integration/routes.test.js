@@ -8,10 +8,6 @@ const {
 } = require('../../src/controllers/controllerRegistry.js')
 
 const {
-  isProcessingMiddleware
-} = require('../../middleware/custom_middlewares.js')
-
-const {
   deduplicate,
   updateTAHeaders,
   setConfigurations,
