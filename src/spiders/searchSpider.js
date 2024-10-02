@@ -38,8 +38,8 @@ async function collectTAregionalBaseUrl (req, res) {
         message: 'Search keyword required!'
       })
     }
-    const searchTerm = req.query.region
 
+    const searchTerm = req.query.region
     const baseUrlArray = []
 
     try {
@@ -65,6 +65,7 @@ async function collectTAregionalBaseUrl (req, res) {
 
         if (isSimilar || regionName == searchText) {
           devLogger(`Loaded from cache...`, 'info')
+          logger(`Loaded from cache...`, 'info')
           return res.status(200).json({
             status: 'success',
             isDone: true,
@@ -80,6 +81,7 @@ async function collectTAregionalBaseUrl (req, res) {
 
       if (googleTextResult) {
         const allUrls = extractTripAdvisorUrls(googleTextResult)
+        logger('Process stop')
         if (allUrls.error) {
           return res.status(200).json({
             status: 'success',
@@ -104,6 +106,7 @@ async function collectTAregionalBaseUrl (req, res) {
         if (collectedBaseUrls) {
           await saveBaseUrlToFile(baseUrlFilePath, collectedBaseUrls)
           devLogger(`Base URLs saved to ${baseUrlFilePath}`, 'info')
+          logger(`Base URLs saved to ${baseUrlFilePath}`, 'info')
 
           return res.status(200).json({
             status: 'success',
@@ -112,6 +115,7 @@ async function collectTAregionalBaseUrl (req, res) {
           })
         } else {
           devLogger('No "urls" array found.', 'info')
+          logger('No "urls" array found', 'info')
           return res.status(404).json({
             error: false,
             isDone: false,
@@ -119,6 +123,7 @@ async function collectTAregionalBaseUrl (req, res) {
           })
         }
       } else {
+        logger('BaseUrl could not be collected. Try again later', 'warn')
         return res.status(404).json({
           error: false,
           isDone: false,
@@ -126,7 +131,9 @@ async function collectTAregionalBaseUrl (req, res) {
         })
       }
     } catch (error) {
-      devLogger(`Error in <collectTAregionalBaseUrl>:  ${error}`, 'error')
+      const err = `Error in <collectTAregionalBaseUrl>:  ${error}`
+      devLogger(err, 'error')
+      logger(err, 'error')
       return res.status(500).json({
         error: true,
         isDone: false,
