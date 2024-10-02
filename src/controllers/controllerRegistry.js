@@ -183,7 +183,7 @@ const controllerRegistry = {
       }
 
       // Always load fresh data from the file
-      const cachedData = await controllerRegistry.loadData()
+      const cachedData = await this.loadData()
 
       const total = cachedData.length
       const totalPages = Math.ceil(total / pageSize)
@@ -198,7 +198,10 @@ const controllerRegistry = {
         total_count: total,
         currentPage,
         totalPages,
-        message: 'Successfully retrieved data.',
+        message: `${
+          (total && total > 0 && 'Successfully retrieved data.') ||
+          'No data available at this moment.'
+        }`,
         data: pageData
       })
     } catch (error) {
@@ -262,7 +265,7 @@ const controllerRegistry = {
       try {
         logger('Crawling individual properties initiated....')
 
-        const process_res = await controllerRegistry.startCrawling(req, res)
+        const process_res = await this.startCrawling(req, res)
         if (process_res && process_res.isStop) {
           return devLogger(
             `Crawling process exited early - STOP signal accepted`,
@@ -553,16 +556,15 @@ const controllerRegistry = {
           })
         }
 
-        const targetUrl = controllerRegistry.getTargetUrl(collectedBaseUrls)()
+        const targetUrl = this.getTargetUrl(collectedBaseUrls)()
 
-        const extracted_headers =
-          await controllerRegistry.extractTripAdvisorHeaders(
-            use_proxy,
-            isNewBrowserNeeded,
-            targetUrl,
-            type,
-            headers_file
-          )
+        const extracted_headers = await this.extractTripAdvisorHeaders(
+          use_proxy,
+          isNewBrowserNeeded,
+          targetUrl,
+          type,
+          headers_file
+        )
 
         clearStopSignal()
 
@@ -610,9 +612,7 @@ const controllerRegistry = {
         browsers.push(browser)
         const page = await browser.newPage()
 
-        const old_headers = await controllerRegistry.loadHeadersFromFile(
-          headers_file
-        )
+        const old_headers = await this.loadHeadersFromFile(headers_file)
 
         await page.setExtraHTTPHeaders(getTAUrlHeaders)
 
@@ -641,7 +641,7 @@ const controllerRegistry = {
 
           old_headers.getTAUrlHeaders = headersObject
 
-          await controllerRegistry.saveHeadersToFile(headers_file, old_headers)
+          await this.saveHeadersToFile(headers_file, old_headers)
 
           devLogger(
             `Headers extracted and update completed: ${JSON.stringify(
@@ -759,5 +759,11 @@ const controllerRegistry = {
     })
   }
 }
+
+Object.keys(controllerRegistry).forEach(
+  key =>
+    typeof controllerRegistry[key] === 'function' &&
+    (controllerRegistry[key] = controllerRegistry[key].bind(controllerRegistry))
+)
 
 module.exports = { controllerRegistry }

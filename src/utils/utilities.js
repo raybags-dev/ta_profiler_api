@@ -71,7 +71,7 @@ const utilityRegistry = {
           Display_Name: response.data?.display_name,
           Details: response.data?.address
         }
-        let results = utilityRegistry.flattenObject(place_data)
+        let results = this.flattenObject(place_data)
         return results
       } else {
         let resCode = response.status == 400
@@ -323,9 +323,7 @@ const utilityRegistry = {
         /<script\s+async=""\s+src="data:text\/javascript,([^"]+)"><\/script>/
       )
       const target_string = regExp && regExp[1] ? regExp[1] : 'nothing found'
-      const decodedString = await utilityRegistry.decodeEncodedString(
-        target_string
-      )
+      const decodedString = await this.decodeEncodedString(target_string)
       scriptText = decodedString
       // await fs.writeFile('localData/ta_collected_profiles.txt', scriptText)
 
@@ -440,10 +438,7 @@ const utilityRegistry = {
         cordinatesMatch && cordinatesMatch[2] ? cordinatesMatch[2] : null
 
       // reverse geolocation search | enrich data
-      const placeDetails = await utilityRegistry.getLocationDetails(
-        latitude,
-        longitude
-      )
+      const placeDetails = await this.getLocationDetails(latitude, longitude)
 
       const streetaddress =
         streetAddressMatch && streetAddressMatch[1]
@@ -504,7 +499,7 @@ const utilityRegistry = {
       const currencyName =
         currencyMatch && currencyMatch[1] ? currencyMatch[1] : '$'
 
-      const mainDressObj = await utilityRegistry.extractAddressInfo(scriptText)
+      const mainDressObj = await this.extractAddressInfo(scriptText)
 
       const mischellenious = {
         city,
@@ -950,6 +945,12 @@ const utilityRegistry = {
     }
   }
 }
+
+Object.keys(utilityRegistry).forEach(
+  key =>
+    typeof utilityRegistry[key] === 'function' &&
+    (utilityRegistry[key] = utilityRegistry[key].bind(utilityRegistry))
+)
 
 module.exports = {
   utilityRegistry
