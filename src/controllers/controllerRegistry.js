@@ -28,6 +28,7 @@ const { deleteChromeCustomFolder, pageNavigator, loadFallbackUrlData } =
   toolRegistry
 
 const { logger, devLogger } = require('../../middleware/loggers.js')
+const { bindMethodsToContext } = require('../../middleware/utilitiesHandler.js')
 const { throttleHandler } = require('../../middleware/throttle.js')
 
 const controllerRegistry = {
@@ -266,6 +267,7 @@ const controllerRegistry = {
         logger('Crawling individual properties initiated....')
 
         const process_res = await this.startCrawling(req, res)
+
         if (process_res && process_res.isStop) {
           return devLogger(
             `Crawling process exited early - STOP signal accepted`,
@@ -760,10 +762,5 @@ const controllerRegistry = {
   }
 }
 
-Object.keys(controllerRegistry).forEach(
-  key =>
-    typeof controllerRegistry[key] === 'function' &&
-    (controllerRegistry[key] = controllerRegistry[key].bind(controllerRegistry))
-)
-
+bindMethodsToContext(controllerRegistry)
 module.exports = { controllerRegistry }

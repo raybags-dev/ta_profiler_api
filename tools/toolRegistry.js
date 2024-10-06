@@ -11,6 +11,7 @@ const {
 const { credentialsPlaceholder } = require('../middleware/placeholders.js')
 
 const { logger, devLogger } = require('../middleware/loggers.js')
+const { bindMethodsToContext } = require('../middleware/utilitiesHandler.js')
 
 const db = require('../src/storage/clients/dbConnector.js')
 
@@ -259,10 +260,19 @@ const toolRegistry = {
       }
       await page.screenshot(image_configs)
 
-      console.log(`Screenshot taken: ${screenshotPath}`)
+      devLogger(`Screenshot taken: ${screenshotPath}`, 'info')
       return true
     } catch (error) {
-      console.warn('Screenshot could not be taken:', error.message)
+      const messages = [
+        'Protocol error',
+        '(Page.bringToFront)',
+        'Session closed',
+        'Most likely the page has been closed'
+      ]
+      const isMessage = messages.some(msg => error.message.includes(msg))
+      if (isMessage) return false
+
+      devLogger(`Screenshot could not be taken: ${error.message}`, 'error')
       return false
     }
   },
@@ -291,13 +301,13 @@ const toolRegistry = {
         }
       }
 
-      console.error(`Unsupported type provided: ${type}`)
+      devLogger(`Unsupported type provided: ${type}`, 'error')
       return false
     } catch (error) {
       if (error.name === 'TimeoutError') {
-        console.log('Captcha container not found within the timeout.')
+        devLogger('Captcha container not found within the timeout.', 'warn')
       } else {
-        console.error(`An error occurred in <handleScreenshots>: ${error}`)
+        devLogger(`An error occurred in <handleScreenshots>: ${error}`, 'error')
       }
       return false
     }
@@ -660,7 +670,7 @@ const toolRegistry = {
     ]
 
     if (err_msg.some(msg => error.message.includes(msg))) {
-      devLogger('STOP signal accepted', 'warn')
+      devLogger('resolving frame_detach state....', 'info')
       return {
         isDone: false,
         data: [],
@@ -670,5 +680,5 @@ const toolRegistry = {
     return null
   }
 }
-
+bindMethodsToContext(toolRegistry)
 module.exports = { toolRegistry }
