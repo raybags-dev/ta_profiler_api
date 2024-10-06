@@ -239,7 +239,7 @@ async function collectTAPropertyUrls (req, res) {
 
     if (frameErrorResult) return frameErrorResult
 
-    devLogger(`Error: ${error.message}`, 'error')
+    devLogger(`${error.message}`, 'error')
     return { isDone: false, data: [], error: error.message }
   } finally {
     await browser.close()

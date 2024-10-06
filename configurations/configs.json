@@ -1,6 +1,6 @@
 {
   "headless_custom_profile": "customProfile",
-  "headless_mode": false,
+  "headless_mode": true,
   "save_to_fs": true,
   "save_to_db": true,
   "save_to_cloud": false,

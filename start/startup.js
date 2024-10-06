@@ -128,8 +128,14 @@ module.exports = async function (app) {
     })
   } catch (error) {
     let msg = error.message
-    if (msg.includes('Cannot read properties of null (reading')) {
-      throw new Error(`Error:' Invalid configuration build. See configuration template       
+    const errorMessage = [
+      'Cannot read properties of null',
+      'undefined',
+      'of null (reading'
+    ]
+    const isError = errorMessage.some(err => msg.includes(err))
+    if (msg.includes(isError)) {
+      throw new Error(`Invalid configuration build. See configuration template       
       {
           "dev_port": 5002,
           "headless_custom_profile": "customProfile", // mandatory
