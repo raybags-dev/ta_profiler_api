@@ -4,6 +4,7 @@ const { createWriteStream } = fs
 const similarityCheck = require('string-similarity')
 
 const { logger, devLogger } = require('../../middleware/loggers.js')
+const { bindMethodsToContext } = require('../../middleware/utilitiesHandler.js')
 
 const utilityRegistry = {
   PropertyExternalId: function (url, cordinatesObject) {
@@ -945,13 +946,6 @@ const utilityRegistry = {
     }
   }
 }
+bindMethodsToContext(utilityRegistry)
 
-Object.keys(utilityRegistry).forEach(
-  key =>
-    typeof utilityRegistry[key] === 'function' &&
-    (utilityRegistry[key] = utilityRegistry[key].bind(utilityRegistry))
-)
-
-module.exports = {
-  utilityRegistry
-}
+module.exports = { utilityRegistry }

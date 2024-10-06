@@ -143,7 +143,7 @@ async function collectSingleTripAdvisorData (req, res) {
                 configs_
               )
 
-              await setBackoff.incrementPage(page)
+              await setBackoff.incrementPage(page, openBrowsers)
 
               if (result && result.success) {
                 logger(`Profile: (${url}) collected`, 'info')
@@ -210,10 +210,7 @@ async function processPageWithBrowser (
 
     if (statusCode === 403) {
       await handleScreenshots(page, 'blocked')
-      devLogger(
-        `CAPTCHA detected or you have been blocked by the client.`,
-        'warn'
-      )
+      devLogger(`CAPTCHA detected. You've been blocked by the client.`, 'warn')
       return
     }
 
