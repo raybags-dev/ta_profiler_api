@@ -90,7 +90,7 @@ const utilityRegistry = {
         )
         return null
       }
-      devLogger(`Error: ${error} `, 'warn')
+      devLogger(`${error} `, 'warn')
       return null
     }
   },
@@ -152,11 +152,11 @@ const utilityRegistry = {
         invalidObjectDataFile.end()
 
         logger(
-          `Validation Error: \n -  Object with accountID < ${obj.Accounter_ID} > has failed validation test.`,
+          `Validation error: \n -  Object with accountID < ${obj.Accounter_ID} > has failed validation test.`,
           'warn'
         )
       } catch (error) {
-        devLogger(`Error logging URL: ${error.message}`, 'error')
+        devLogger(`error logging URL: ${error.message}`, 'error')
       }
       return null
     } else {
@@ -754,7 +754,7 @@ const utilityRegistry = {
 
       return Object.keys(result)?.length ? result : null
     } catch (error) {
-      devLogger(`Error: ${error.message}`, 'error')
+      devLogger(`${error.message}`, 'error')
       return null
     }
   },
@@ -828,7 +828,7 @@ const utilityRegistry = {
 
       return { amenityObject, amenity_array }
     } catch (error) {
-      devLogger(`Error: ${error.message}`, 'error')
+      devLogger(`${error.message}`, 'error')
       return { amenityObject: {}, amenity_array: [] }
     }
   },

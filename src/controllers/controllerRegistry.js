@@ -477,7 +477,7 @@ const controllerRegistry = {
         object: client_configs
       })
     } catch (error) {
-      logger(`Error: ${error.message}`, 'error')
+      logger(`${error.message}`, 'error')
       return res.status(500).json({
         status: 'failed',
         message: error.message || 'Something went wrong'
