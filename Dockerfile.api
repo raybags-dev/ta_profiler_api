@@ -1,21 +1,26 @@
-FROM node:20-buster
+FROM ghcr.io/puppeteer/puppeteer:22.15.0
+
+ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=TRUE \
+    PUPPETEER_EXECUTABLE_PATH=/usr/bin/google-chrome-stable
+
+USER node
 
 WORKDIR /app
 
-RUN apt-get update \
-    && apt-get install -y chromium \
-    fonts-ipafont-gothic fonts-wqy-zenhei fonts-thai-tlwg fonts-kacst fonts-freefont-ttf libxss1 \
-    --no-install-recommends
-
 COPY package*.json ./
-RUN npm install
+
+RUN npm ci
 
 COPY . .
 
-ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
+USER root
+RUN chown -R node:node /app
 
-RUN chown -R node:node /app && chmod -R 775 /app
+RUN mkdir -p /app/auth /app/customProfile /app/localData /app/logs /app/screenshots /app/src/storage/database \
+    && chown -R node:node /app/auth /app/customProfile /app/localData /app/logs /app/screenshots /app/src/storage/database
 
-EXPOSE 5001
+USER node
+
+EXPOSE 5002
 
 CMD ["npm", "run", "start"]

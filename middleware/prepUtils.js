@@ -1,3 +1,4 @@
+const getRandomAgent = require('../src/resources/agents.js')
 module.exports = function (row_headers) {
   try {
     if (!row_headers || typeof row_headers !== 'object') {
@@ -33,8 +34,11 @@ module.exports = function (row_headers) {
       row_headers[header]['sec-fetch-mode'] = 'navigate'
       row_headers[header]['sec-fetch-site'] = 'same-origin'
       row_headers[header]['sec-fetch-user'] = '?1'
+      row_headers[header]['user-agent'] = getRandomAgent()
+      /* 
       row_headers[header]['user-agent'] =
-        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36'
+         'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36'
+      */
     }
 
     return row_headers

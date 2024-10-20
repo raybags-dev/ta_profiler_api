@@ -1,13 +1,14 @@
 services:
   api:
+    platform: linux/amd64
     build:
       context: .
       dockerfile: Dockerfile.api
     ports:
-      - "5001:5001"
+      - "5002:5002"
     environment:
       NODE_ENV: production
-      PUPPETEER_EXECUTABLE_PATH: /usr/bin/chromium
+      PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome-stable
       PROXY_ENDPOINT: ${PROXY_ENDPOINT:-""}
       AUTH_ENCRYPTION_KEY: ${AUTH_ENCRYPTION_KEY}
     volumes:
@@ -16,11 +17,12 @@ services:
       - ./logs:/app/logs:rw
       - ./screenshots:/app/screenshots:rw
       - ./src/storage/database:/app/src/storage/database:rw
+      - ./auth:/app/auth:rw
 
   ui:
+    platform: linux/amd64
     build:
       context: .
       dockerfile: Dockerfile.ui
-    platform: linux/amd64
     ports:
       - "3000:80"

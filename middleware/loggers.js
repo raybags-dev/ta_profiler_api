@@ -62,7 +62,7 @@ const formatLogMessage = async (message, level) => {
     return message
   }
 
-  let logMessage = `[${timestamp}][${level.toUpperCase()}]: `
+  let logMessage = `${timestamp} [${level.toUpperCase()}]: `
 
   // Add the message directly
   if (typeof message === 'string') {
@@ -104,7 +104,7 @@ module.exports = {
   },
   devLogger: function (message, logLevel = 'info') {
     const timestamp = new Date().toISOString()
-    const formattedMessage = `[${timestamp}] ${message}`
+    const formattedMessage = `${timestamp} ${message}`
 
     switch (logLevel.toLowerCase()) {
       case 'info':

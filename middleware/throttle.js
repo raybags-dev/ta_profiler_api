@@ -10,7 +10,7 @@ const createThrottleHandler = () => {
         status: 'busy...',
         isDone: false,
         message:
-          'Request is already being processed. Please wait for completion, terminate the ongoing process, or retry after the current operation concludes.'
+          'Request acknoledged.  Please Wait for completion, terminate the ongoing process, or retry after the current operation concludes.'
       })
     }
 

@@ -9,29 +9,30 @@ const { pageNavigator } = toolRegistry
 
 const { logger, devLogger } = require('../../middleware/loggers.js')
 
-const stealthPlugin = require('puppeteer-extra-plugin-stealth')
+const StealthPlugin = require('puppeteer-extra-plugin-stealth')
+
 const { existsSync } = require('fs')
 const { handleExceptions } = require('../../middleware/errors.js')
 const { loadConfigs } = require('../../configurations/ochestrator.js')
-const envLoader = require('../../middleware/envLoader.js')
 
-const loadedEnvs = envLoader('*', 'default_value')
-const { NODE_ENV, PROXY_ENDPOINT, PUPPETEER_EXECUTABLE_PATH } = loadedEnvs
+require('dotenv').config()
+const { NODE_ENV, PROXY_ENDPOINT, PUPPETEER_EXECUTABLE_PATH } = process.env
 
-puppeteerExtra.use(
-  stealthPlugin({
-    showConsole: true,
-    blockAds: false,
-    skipFrameBusting: true
-  })
-)
+const stealthOptions = {
+  showConsole: true,
+  blockAds: false,
+  skipFrameBusting: true
+}
+
+const stealthPlugin = StealthPlugin(stealthOptions)
+
+puppeteerExtra.use(stealthPlugin)
 
 let browserInstance = null
 let stopSignal = false
-
 const isProduction = NODE_ENV === 'production'
-
-const executablePath = PUPPETEER_EXECUTABLE_PATH || '/usr/bin/chromium'
+const browser_agrs = ['--no-sandbox', '--disable-setuid-sandbox']
+const view_port_metrics = { width: 1600, height: 900 }
 
 async function setupBrowserWithProxy (
   useProxy = false,
@@ -43,21 +44,14 @@ async function setupBrowserWithProxy (
   let customFolderName = configs.headless_custom_profile
 
   let options = {
-    headless: headless_mode && headless_mode,
-    userDataDir: '',
-    args: [
-      '--no-sandbox',
-      '--disable-setuid-sandbox',
-      '--disable-dev-shm-usage',
-      '--window-size=1920,1080',
-      '--incognito'
-    ]
-  }
+    headless: headless_mode,
+    executablePath: isProduction
+      ? PUPPETEER_EXECUTABLE_PATH
+      : puppeteerExtra.executablePath(),
+    userDataDir: null,
 
-  if (isProduction) {
-    console.log(`>>>>> Loading chromium from: ${executablePath} <<<<<<`)
-    options.executablePath = executablePath
-    console.log(`>>>>> Using Chromium at:, ${options.executablePath} `)
+    args: browser_agrs,
+    defaultViewport: view_port_metrics
   }
 
   try {
@@ -105,6 +99,27 @@ async function setupBrowserWithProxy (
     let isSingletonError = error.message?.includes(
       'Failed to launch the browser process'
     )
+
+    if (isSingletonError && isProduction) {
+      devLogger(
+        'Singleton: Browser integrity compromised - sanitizing in progress...',
+        'warn'
+      )
+      logger(error.message, 'error')
+
+      const tempProfile = `/app/puppeteer_profiles/temp_profile_${Date.now()}`
+      await handleSingletonLock(tempProfile)
+
+      options.userDataDir = tempProfile
+      try {
+        const browser = await puppeteerExtra.launch(options)
+        return browser
+      } catch (retryError) {
+        logger(`Retry failed: ${retryError.message}`, 'error')
+        return null
+      }
+    }
+
     if (isSingletonError) {
       let logMsg = `Singleton: Browser integrity compromised - sanitizing in progress...`
 
@@ -171,13 +186,8 @@ async function createPuppeteerProfileFolder () {
     const options = {
       headless: headless_mode && headless_mode,
       userDataDir: path.resolve(customFolderName),
-      args: [
-        '--no-sandbox',
-        '--disable-setuid-sandbox',
-        '--disable-dev-shm-usage',
-        '--window-size=1920,1080',
-        '--incognito'
-      ]
+      args: browser_agrs,
+      defaultViewport: view_port_metrics
     }
 
     browser = await puppeteerExtra.launch(options)
