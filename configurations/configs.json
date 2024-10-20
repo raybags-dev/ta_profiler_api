@@ -4,7 +4,7 @@
   "save_to_fs": true,
   "save_to_db": true,
   "save_to_cloud": false,
-  "use_proxy": false,
+  "use_proxy": true,
   "stop_crawling_in": 180000,
   "profile_count_depth": "null",
   "regional_property_total_count": "null",

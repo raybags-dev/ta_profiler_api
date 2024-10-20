@@ -33,8 +33,9 @@ const db = new sqlite3.Database(
   err => {
     if (err) {
       devLogger(`Error connecting to <ta_profiles> db: ${err.message}`, 'error')
+      logger(err, 'error')
     } else {
-      devLogger(`Connected to ta_profiles-db `, 'info')
+      devLogger(`is_db_connected: true `, 'info')
     }
   }
 )

@@ -8,7 +8,10 @@ const {
   URL
 } = require('../src/modules/nativeModules.js')
 
-const { credentialsPlaceholder } = require('../middleware/placeholders.js')
+const {
+  credentialsPlaceholder,
+  devDoTEnvContentPlaceholder
+} = require('../middleware/placeholders.js')
 
 const { logger, devLogger } = require('../middleware/loggers.js')
 const { bindMethodsToContext } = require('../middleware/utilitiesHandler.js')
@@ -397,6 +400,48 @@ const toolRegistry = {
       }
     }
   },
+  checkDotEnvExist: async function () {
+    const isProd = process.env.NODE_ENV === 'production'
+    if (isProd) return
+
+    const dotEnvfilePath = '.env'
+
+    try {
+      const currentModuleDir = path.dirname(__filename)
+      const projectRoot = await this.findProjectRoot(currentModuleDir)
+      const absolutePath = path.resolve(projectRoot, dotEnvfilePath)
+
+      const fileExists = await fsPromises
+        .access(absolutePath)
+        .then(() => true)
+        .catch(() => false)
+
+      if (fileExists) {
+        const dotEnvfileCont = await fsPromises.readFile(absolutePath, 'utf8')
+
+        if (!dotEnvfileCont.trim()) {
+          logger(
+            `<.env> content missing. Writing env_vars... Update as needed.`,
+            'warn'
+          )
+          const placeholderContent = devDoTEnvContentPlaceholder()
+          await fsPromises.writeFile(absolutePath, placeholderContent, 'utf-8')
+          logger(`Placeholder content added`, 'info')
+        }
+      } else {
+        logger('<.env> file not found. Creating file and content...', 'warn')
+        const placeholderContent = devDoTEnvContentPlaceholder()
+        await fsPromises.writeFile(absolutePath, placeholderContent, 'utf-8')
+        logger(
+          `file created, placeholder content added. Update as needed.`,
+          'info'
+        )
+      }
+    } catch (error) {
+      logger(`Error during .env file setup: ${error.message}`, 'error')
+      devLogger(error, 'error')
+    }
+  },
   createAuthFolder: async function (filePath) {
     try {
       const currentModuleDir = path.dirname(__filename)
@@ -568,10 +613,10 @@ const toolRegistry = {
           // Check column count in the main table
           db.all('PRAGMA table_info(main_table);', [], (err, columns) => {
             if (err) {
-              devLogger(`db_integrity: false, ${err.message}`, 'error')
+              devLogger(`db_validation_passed: false, ${err.message}`, 'error')
               reject(err)
             } else {
-              devLogger(`db_integrity: true`, 'info')
+              devLogger(`db_validation_passed: true`, 'info')
               const expectedColumnCount = 50
               if (columns.length !== expectedColumnCount) {
                 const errorMessage = `Expected ${expectedColumnCount} columns but found ${columns.length}`
@@ -664,12 +709,16 @@ const toolRegistry = {
   },
   handleFrameDetachError: async function (error) {
     const err_msg = [
+      'Protocol error (Network.setExtraHTTPHeaders)',
       'Attempted to use detached Frame',
       'Navigating frame was detached',
-      'Waiting for selector'
+      'Waiting for selector',
+      'Protocol error',
+      'Target closed'
     ]
 
     if (err_msg.some(msg => error.message.includes(msg))) {
+      devLogger(`Detaching frame.....`, 'info')
       devLogger('resolving frame_detach state....', 'info')
       return {
         isDone: false,
@@ -677,7 +726,11 @@ const toolRegistry = {
         error: null
       }
     }
-    return null
+    return {
+      isDone: true,
+      data: null,
+      error: error.message
+    }
   }
 }
 bindMethodsToContext(toolRegistry)

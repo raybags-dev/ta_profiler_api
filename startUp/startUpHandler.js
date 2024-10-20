@@ -1,8 +1,12 @@
 const clearDevPort = require('../middleware/devPortCleanup.js')
 
 const { toolRegistry } = require('../tools/toolRegistry.js')
-const { checkAuthExists, ensureFilesExist, confirmFolderPermissions } =
-  toolRegistry
+const {
+  checkAuthExists,
+  checkDotEnvExist,
+  ensureFilesExist,
+  confirmFolderPermissions
+} = toolRegistry
 
 const { devLogger } = require('../middleware/loggers.js')
 
@@ -41,7 +45,9 @@ async function starterLogger (port) {
       `server_running_on_port: ${port}`
     ]
 
-    starterMessages.forEach(message => devLogger(message, 'info'))
+    starterMessages.forEach((message, index) =>
+      setTimeout(devLogger, index * 60, message, 'info')
+    )
   } catch (e) {
     let msg = e.message
     if (msg.includes('Cannot read properties of null')) {
@@ -106,6 +112,7 @@ module.exports = async function (app) {
     await ensureFilesExist()
     await confirmFolderPermissions()
     await checkAuthExists()
+    await checkDotEnvExist()
 
     app.use(router)
 
