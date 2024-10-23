@@ -107,7 +107,8 @@ This is a web crawler API to facilitates scraping tripAdvisor property profiles 
         "message": "https://www.tripadvisor.com/Hotels-g28967-Virginia-Hotels.html"
     }
     ```
-
+    - You can refine regional search by adding the `filters`  query string. A set of supported filter values and their definitions can be found in `src/utils/utilityData/filters.js` . The final endpoint would look like this `http://localhost:<PORT>/saleforce/api/v1/get-regional-base-url?region=<region>&filters=<filterKey1>,<filterKey2>`  
+  
 2. Collects all TripAdvisor property endpoints and saves collected URLs in `localData/ta_endpoints.txt`
     - Method: POST
     - Payload:
