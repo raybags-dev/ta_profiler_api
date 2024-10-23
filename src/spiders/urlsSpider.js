@@ -403,6 +403,8 @@ function computeBaseUrl (baseUrlContent, final_url_index = null) {
           regionName = regionName.replace(/-/g, '_')
           regionName = `${regionName}_region_set_group`.toLowerCase()
           return { baseUrl, regionName }
+        } else {
+          return { baseUrl, regionName: 'filtered_group' }
         }
       }
     }

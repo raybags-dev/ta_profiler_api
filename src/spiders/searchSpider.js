@@ -7,6 +7,8 @@ const { throttleHandler } = require('../../middleware/throttle.js')
 const { utilityRegistry } = require('../utils/utilities.js')
 const { similarityThreshold } = utilityRegistry
 
+const all_filters = require('../utils/utilityData/filters.js')
+
 const { toolRegistry } = require('../../tools/toolRegistry.js')
 const { pageNavigator, ensureFilesExist, handleFrameDetachError } = toolRegistry
 
@@ -40,6 +42,24 @@ async function collectTAregionalBaseUrl (req, res) {
     }
 
     const searchTerm = req.query.region
+    const filter_set = all_filters()
+    const bridgeValue = filter_set['bridge']
+    const req_filters = req.query.filters ? req.query.filters.split(',') : []
+
+    // filter logic
+    let filter_values = []
+    // Process req_filters if it exists and has any values
+    if (req_filters.length > 0) {
+      req_filters.forEach(filter => {
+        if (filter in filter_set) {
+          filter_values.push(filter_set[filter])
+        }
+      })
+
+      filter_values.unshift(bridgeValue)
+    }
+
+    const filterString = filter_values.join('-')
     const baseUrlArray = []
 
     try {
@@ -104,9 +124,13 @@ async function collectTAregionalBaseUrl (req, res) {
         console.log(`\n\n${allUrls}\n\n`)
 
         if (collectedBaseUrls) {
-          await saveBaseUrlToFile(baseUrlFilePath, collectedBaseUrls)
+          await saveBaseUrlToFile(
+            baseUrlFilePath,
+            collectedBaseUrls,
+            filterString
+          )
+
           devLogger(`Base URLs saved to ${baseUrlFilePath}`, 'info')
-          logger(`Base URLs saved to ${baseUrlFilePath}`, 'info')
 
           return res.status(200).json({
             status: 'success',
@@ -213,15 +237,44 @@ function extractTripAdvisorUrls (text) {
     throw e
   }
 }
-async function saveBaseUrlToFile (baseUrlFilePath, collectedBaseUrls) {
+async function saveBaseUrlToFile (
+  baseUrlFilePath,
+  collectedBaseUrls,
+  filterString
+) {
   try {
+    const regex =
+      /^https:\/\/www\.tripadvisor\.com\/Hotels-g(\d+)-([a-zA-Z_]+)-.*\.html$/
+
+    const urlsArray = collectedBaseUrls.split(',').map(url => url.trim())
+
+    const updatedUrls = urlsArray.map(url => {
+      const match = url.match(regex)
+
+      if (match && filterString.trim() !== '') {
+        const updatedUrlParts = url.split('-')
+        const basePart = updatedUrlParts.slice(0, 3)
+
+        const finalFilteredEndpoint = `${basePart[0]}-${basePart[1]}${
+          filterString ? `-${filterString}` : ''
+        }-${basePart[2]}-Hotels.html`
+
+        return finalFilteredEndpoint
+      } else {
+        return url
+      }
+    })
+
+    const fileContent = updatedUrls.join('\n')
+
     await fsPromises.truncate(baseUrlFilePath, 0)
-    await fsPromises.writeFile(baseUrlFilePath, collectedBaseUrls, 'utf-8')
+    await fsPromises.writeFile(baseUrlFilePath, fileContent, 'utf-8')
     devLogger(`baseUrls saved in ${baseUrlFilePath}`, 'info')
   } catch (e) {
     devLogger(`Error in <saveBaseUrlToFile>: ${e}`)
   }
 }
+
 async function getBaseUrl (final_url_index = null) {
   try {
     let baseUrlContent = await fsPromises.readFile(

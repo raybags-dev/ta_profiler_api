@@ -406,7 +406,7 @@ describe('objectDataValidator', () => {
     expect(result).toBeNull()
 
     expect(devLogger).toHaveBeenCalledWith(
-      expect.stringContaining('Error logging URL: File system error'),
+      expect.stringContaining('error logging URL: File system error'),
       'error'
     )
   })
@@ -414,7 +414,7 @@ describe('objectDataValidator', () => {
 
 describe('extractAddressInfo', () => {
   const mockHtmlWithUSAddress = `
-        \\"localizedStreetAddress\\":{\\"fullAddress\\":\\"123 Main St,New York,NY\\", 
+        \\"localizedStreetAddress\\":{\\"fullAddress\\":\\"123 Main St,New York,NY\\",
         \\"placeType\\":\\"COUNTRY\\",\\"name\\":\\"United States\\",
         \\"placeType\\":\\"STATE\\",\\"name\\":\\"New York\\",
         \\"placeType\\":\\"CITY\\",\\"name\\":\\"New York\\"
@@ -938,7 +938,7 @@ describe('currentPropertyUnderProcession', () => {
 
 describe('similarityThreshold', () => {
   beforeEach(() => {
-    jest.clearAllMocks() // Clear previous calls to mocks
+    jest.clearAllMocks()
   })
 
   it('should return true when similarity meets or exceeds the threshold', () => {
