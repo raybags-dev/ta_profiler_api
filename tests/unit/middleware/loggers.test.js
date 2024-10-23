@@ -48,7 +48,7 @@ describe('Logger Tests', () => {
     it('should log an info message correctly', async () => {
       const message = 'Test info message'
       const expectedMessage = expect.stringMatching(
-        /^\[.*\]\[INFO\]: Test info message$/
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z \[INFO\]: Test info message$/
       )
 
       await logger(message, 'info')
@@ -60,7 +60,7 @@ describe('Logger Tests', () => {
     it('should log a warn message correctly', async () => {
       const message = 'Test warn message'
       const expectedMessage = expect.stringMatching(
-        /^\[.*\]\[WARN\]: Test warn message$/
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z \[WARN\]: Test warn message$/
       )
 
       await logger(message, 'warn')
@@ -71,7 +71,7 @@ describe('Logger Tests', () => {
     it('should log an error message correctly', async () => {
       const message = 'Test error message'
       const expectedMessage = expect.stringMatching(
-        /^\[.*\]\[ERROR\]: Test error message$/
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z \[ERROR\]: Test error message$/
       )
 
       await logger(message, 'error')
@@ -103,7 +103,9 @@ describe('Logger Tests', () => {
       devLogger(message, 'info')
 
       expect(console.log).toHaveBeenCalledWith(
-        expect.stringMatching(/\[.*\] Dev info message/)
+        expect.stringMatching(
+          /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z Dev info message/
+        )
       )
     })
 
@@ -112,7 +114,9 @@ describe('Logger Tests', () => {
       devLogger(message, 'warn')
 
       expect(console.warn).toHaveBeenCalledWith(
-        expect.stringMatching(/\[.*\] Dev warn message/)
+        expect.stringMatching(
+          /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z Dev warn message/
+        )
       )
     })
 
@@ -121,7 +125,9 @@ describe('Logger Tests', () => {
       devLogger(message, 'error')
 
       expect(console.error).toHaveBeenCalledWith(
-        expect.stringMatching(/\[.*\] Dev error message/)
+        expect.stringMatching(
+          /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z Dev error message/
+        )
       )
     })
 
