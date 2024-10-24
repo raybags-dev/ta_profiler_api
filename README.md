@@ -8,7 +8,7 @@ This is a web crawler API to facilitates scraping tripAdvisor property profiles 
 1. Runtime environment: `NodeJs`
 2. Framework: `express`
    
-  - Node.js v16.18.0 or higher 
+  - Node.js >=20.16.0 
     - If not installed, use brew: 
     ```bash
     brew install node
@@ -20,7 +20,7 @@ This is a web crawler API to facilitates scraping tripAdvisor property profiles 
     curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash
 
     # download and install Node.js (you may need to restart the terminal)
-    `nvm install 18` OR `nvm install 20`
+    `nvm install 20`
 
     # verifies the right Node.js version is in the environment
     node -v # should print `v**.**.*`
@@ -59,14 +59,15 @@ This is a web crawler API to facilitates scraping tripAdvisor property profiles 
 
 ## Note
 
-- Environment variables required for the application to run are  `AUTH_ENCRYPTION_KEY` and `PROXY_ENDPOINT`. They are stored in a `.env` file.
+- Environment variables required for the application to run are  `AUTH_ENCRYPTION_KEY` `NODE_ENV`, `PUPPETEER_EXECUTABLE_PATH` and `PROXY_ENDPOINT` . They are stored in a `.env` file.
 
 - Create this file `.env` in the root of the project, and paste the following, along with their values:
 
     ```bash
     AUTH_ENCRYPTION_KEY=<encryption key>
-    PROXY_ENDPOINT='<proxy-endpoint>' # ie. http://example:proxy_endpoint.com
+    PROXY_ENDPOINT=<proxy-endpoint> # ie. http://fdhs_test-rotate:jehasdh@p.testproxies.io:30
     NODE_ENV=development
+    PUPPETEER_EXECUTABLE_PATH=/usr/bin/google-chrome-stable
     ```
     
 
@@ -79,17 +80,15 @@ This is a web crawler API to facilitates scraping tripAdvisor property profiles 
     If you see output like below in your terminal, then you've successfully started a local dev server on your machine running the API. In case of any error or warnings logs, resolve them accordingly. 
 
    ```bash
-   [2024-08-30T20:16:19.214Z] [INFO]: {"db_connected":true,"db_storage_state":"ready","column_count":50,"row_count":109}
-   {"level":"info","message":"[2024-08-30T20:16:19.214Z] [INFO]: {\"db_connected\":true,\"db_storage_state\":\"ready\",\"column_count\":50,\"row_count\":109}"}
-   [2024-09-23T20:50:47.057Z] Connected to ta_profiles-db 
-   [2024-09-23T20:50:47.060Z] db_integrity: true
-   [2024-09-23T20:50:47.068Z] memory_usage: 35.33 MB
-   [2024-09-23T20:50:47.068Z] curren_time: 2024-09-23T20:50:47.068Z
-   [2024-09-23T20:50:47.068Z] environment: development
-   [2024-09-23T20:50:47.068Z] current_user: guest_user
-   [2024-09-23T20:50:47.068Z] is_custom_profile: true
-   [2024-09-23T20:50:47.068Z] custom_profile_name: customProfile
-   [2024-09-23T20:50:47.068Z] server_running_on_port: 5002
+      2024-10-24T06:46:59.034Z is_db_connected: true 
+      2024-10-24T06:46:59.038Z db_validation_passed: true
+      2024-10-24T06:46:59.059Z memory_usage: 32.61 MB
+      2024-10-24T06:46:59.119Z curren_time: 2024-10-24T06:46:59.058Z
+      2024-10-24T06:46:59.179Z environment: development
+      2024-10-24T06:46:59.239Z current_user: guest_user
+      2024-10-24T06:46:59.299Z is_custom_profile: true
+      2024-10-24T06:46:59.359Z custom_profile_name: customProfile
+      2024-10-24T06:46:59.418Z server_running_on_port: 5002
    ```
 
 ## Endpoints
@@ -107,7 +106,19 @@ This is a web crawler API to facilitates scraping tripAdvisor property profiles 
         "message": "https://www.tripadvisor.com/Hotels-g28967-Virginia-Hotels.html"
     }
     ```
-    - You can refine regional search by adding the `filters`  query string. A set of supported filter values and their definitions can be found in `src/utils/utilityData/filters.js` . The final endpoint would look like this `http://localhost:<PORT>/saleforce/api/v1/get-regional-base-url?region=<region>&filters=<filterKey1>,<filterKey2>`  
+    - ### Regional baseUrl Search with Filters
+
+      You can enhance your regional search by using the `filters` query string. This allows you to apply specific criteria to narrow down search results.
+
+      - **Available Filters**: A comprehensive list of supported filter values and their definitions is available in the `src/utils/utilityData/filters.js` file.
+      - **Example Endpoint**: Below is an example of how the final API endpoint should look when filters are applied:
+       `http://localhost:<PORT>/saleforce/api/v1/get-regional-base-url?region=<region>&filters=<filterKey1>,<filterKey2>`
+
+        ```js
+        Replace `<filterKey1>,<filterKey2>` with the relevant filter keys.  
+
+      - For a california regional `5-star`, `5 average rating`, with a `best-of-the-best travellers'` choice award, `resort`, with a `pool` and `business-themed` property search, the final endpoint would look like this: 
+        - `http://localhost:5001/saleforce/api/v1/get-regional-base-url?region=california&filters=hotel_class_5,av_traveller_rating5,t_choice_best_award,type_resort,has_pool,style_business`  
   
 2. Collects all TripAdvisor property endpoints and saves collected URLs in `localData/ta_endpoints.txt`
     - Method: POST

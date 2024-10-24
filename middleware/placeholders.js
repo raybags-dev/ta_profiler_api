@@ -15,9 +15,8 @@ function credentialsPlaceholder () {
 }
 
 function devDoTEnvContentPlaceholder () {
-  return `
-AUTH_ENCRYPTION_KEY=d1d036a42e_test_keycfe3f_example_1234
-PROXY_ENDPOINT=http://fdhs7dfhjqie_test:50
+  return `AUTH_ENCRYPTION_KEY=d1d036a42e_test_keycfe3f_example_1234
+PROXY_ENDPOINT=http://fdhs_test-rotate:jehasdh@p.testproxies.io:30
 NODE_ENV=development
 PUPPETEER_EXECUTABLE_PATH=/usr/bin/google-chrome-stable
 `
