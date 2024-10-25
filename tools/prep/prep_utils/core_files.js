@@ -3,10 +3,9 @@ const fs = require('fs').promises
 const path = require('path')
 require('dotenv').config()
 
-const key = process.env.AUTH_ENCRYPTION_KEY.trim()
-
 async function encryptAllFile (filePath) {
   try {
+    const key = loadEncryptionKey('AUTH_ENCRYPTION_KEY')
     const keyBuffer = Buffer.from(key, 'hex')
     const fileName = path.basename(filePath)
     console.log(`Processing file for encryption: ${fileName}`)
@@ -38,12 +37,12 @@ async function encryptAllFile (filePath) {
     await fs.unlink(filePath)
     console.log('File encrypted successfully. ✔✔✔')
   } catch (error) {
-    console.error('Encryption error:', error.message)
+    console.error('Error:', error.message)
   }
 }
-
 async function decryptAllFile (encryptedFilePath) {
   try {
+    const key = loadEncryptionKey('AUTH_ENCRYPTION_KEY')
     const keyBuffer = Buffer.from(key, 'hex')
     const fileName = path.basename(encryptedFilePath)
     console.log(`Processing file for decryption: ${fileName}`)
@@ -73,10 +72,26 @@ async function decryptAllFile (encryptedFilePath) {
     await fs.unlink(encryptedFilePath)
     console.log('Decryption successful. ✔✔✔')
   } catch (error) {
-    console.error('Decryption error:', error.message)
+    console.error('Error:', error.message)
   }
 }
+function loadEncryptionKey (keyName) {
+  if (!keyName) return
+  const key = process.env[keyName]
 
+  if (typeof key === 'undefined') {
+    throw new Error(`Encryption key "${keyName}" is undefined.`)
+  }
+  if (key === '') {
+    throw new Error(`Encryption key "${keyName}" is an empty string.`)
+  }
+  const validKey = key.trim()
+
+  if (!/^[a-f0-9]{64}$/i.test(validKey)) {
+    throw new Error(`Encryption key "${keyName}" is invalid.`)
+  }
+  return validKey
+}
 module.exports = async function processAllFiles (encrypt, folderPaths) {
   try {
     for (const folderPath of folderPaths) {
