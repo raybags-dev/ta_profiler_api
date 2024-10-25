@@ -1,5 +1,7 @@
 #!/bin/sh
 
+/decrypt.sh
+
 npm run start &
 
 API_PID=$!
