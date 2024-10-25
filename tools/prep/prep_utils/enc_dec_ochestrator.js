@@ -5,7 +5,6 @@ module.exports = async function (run_pipeline) {
     const folders = [
       'configurations',
       'middleware',
-      'startUp',
       'headers',
       'src/routes',
       'src/proxy',

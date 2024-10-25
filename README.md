@@ -1,19 +1,15 @@
-# trip-advisor-crawler
+# Trip Advisor Crawler
 
-This is a web crawler API to facilitates scraping tripAdvisor property profiles and creating property profiles.
-
-# Setup Guide
+This is a web crawler API for scraping tripAdvisor property profiles and creating property profiles in any  specif region.
 
 ## Prerequisite 
 1. Runtime environment: `NodeJs`
 2. Framework: `express`
-   
   - Node.js >=20.16.0 
     - If not installed, use brew: 
     ```bash
     brew install node
     ```
-
     - OR with nvm:
     ```bash
     # installs nvm (Node Version Manager)
@@ -29,10 +25,16 @@ This is a web crawler API to facilitates scraping tripAdvisor property profiles 
     npm -v # should print `**.*.***`
     ```
 
-  - npm (node-package-manager) - will install automatically if Node.js is installed
+## Setup Guide
+### Clone project repository
+  ```bash
+  git clone https://github.com/raybags-dev/ta_profiler_api.git
+  ```
 
-
-## Guide
+###  cd into directory
+  ```bash
+  cd ta_profiler_api
+  ```
 
 1. Open the terminal, navigate to the project folder and run:
     ```bash
@@ -57,7 +59,7 @@ This is a web crawler API to facilitates scraping tripAdvisor property profiles 
     found 0 vulnerabilities
     ```
 
-## Note
+###  Note
 
 - Environment variables required for the application to run are  `AUTH_ENCRYPTION_KEY` `NODE_ENV`, `PUPPETEER_EXECUTABLE_PATH` and `PROXY_ENDPOINT` . They are stored in a `.env` file.
 
@@ -69,9 +71,15 @@ This is a web crawler API to facilitates scraping tripAdvisor property profiles 
     NODE_ENV=development
     PUPPETEER_EXECUTABLE_PATH=/usr/bin/google-chrome-stable
     ```
+
+- Decrypt files: You'll need the encryption key saved in .env file for this to work - feel free to reachout for credentials @raybags-dev - `baguma.github@gmail.com`
+    Run:
+    ```bash
+    chmod +x decrypt.sh && ./decrypt.sh
+    ```
     
 
-2. Run the command:
+1. Run the command:
     ```bash
     npm run dev-start
     ```
@@ -91,7 +99,7 @@ This is a web crawler API to facilitates scraping tripAdvisor property profiles 
       2024-10-24T06:46:59.418Z server_running_on_port: 5002
    ```
 
-## Endpoints
+###  Endpoints
 
 - You can send requests to the server using any client like POSTMAN. 
 - These are the available endpoints:
@@ -106,7 +114,7 @@ This is a web crawler API to facilitates scraping tripAdvisor property profiles 
         "message": "https://www.tripadvisor.com/Hotels-g28967-Virginia-Hotels.html"
     }
     ```
-    - ### Regional baseUrl Search with Filters
+    - ### # Regional baseUrl Search with Filters
 
       You can enhance your regional search by using the `filters` query string. This allows you to apply specific criteria to narrow down search results.
 
@@ -286,13 +294,13 @@ This is a web crawler API to facilitates scraping tripAdvisor property profiles 
 
     - The extracted headers above, are parsed and written in the `headers/headers.js` file, replacing old header objects.
 
-## Logs
+###  Logs
 
 Log files are located in `logs/*.log` (e.g., `error.log`, `info.log`, `warn.log`). These logs include system logs and runtime logs such as errors, warnings, failed and retried downloads, frequencies, invalid objects, and object `metadata`.
 
 
-## Running Application
-### Testing
+###  Running Application
+### # Testing
 ```bash
 run `npm test`
 ```
@@ -325,22 +333,22 @@ output example:
     Time:        8.484 s
 ```
 
-### Development
+### # Development
 To start the application in development mode run:
 ```bash
 npm run dev-start
 ```
 
-### Production
+### # Production
 To start the application in production mode run:
 ```bash
 npm start
 ```
 
-## Configurations:
+###  Configurations:
 A configuration layer has been added to easen the operation process. The configuration `.json` file is located in `configurations/configs.json`
 
-### Below are the configuration settings used in this application:
+### # Below are the configuration settings used in this application:
 
 ```js
   {
@@ -357,7 +365,7 @@ A configuration layer has been added to easen the operation process. The configu
   }
 ```
 
-##  Configurations details
+###   Configurations details
 
 1. **``headless_custom_profile``:**
    - **Type:** String
@@ -408,22 +416,22 @@ A configuration layer has been added to easen the operation process. The configu
   http://localhost:5002/saleforce/api/v1/get-regional-base-url?region=hotels+in+kampala
  ```
     
-## Note:
+###  Note:
 - Ensure all configurations are correctly set in `configs.json` file before running the application.
 - Modify these settings as per your runtime requirement.
 - ALl configurations are required.
 - For <save_to_fs>, <save_to_db> and <save_to_cloud>, all save options can never be false. 
 
 
-# React UI (In Development)
+## UI 
 
-## Overview
+###  Overview
 
 React UI(rquires further development) This interface should provide you with a a simple organized way to interact with the application's features. (Still needs work and some endpoints have not been connected ie. sending a stop single)
 
-## Features
+###  Features
 
-## Installation
+###  Installation
 
 Starting up the UI should be done after the server is running. navigate to `/app_ui` and run the commands below:
  
