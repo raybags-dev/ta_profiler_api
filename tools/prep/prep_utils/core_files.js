@@ -77,36 +77,6 @@ async function decryptAllFile (encryptedFilePath) {
   }
 }
 
-// module.exports = async function processAllFiles (encrypt, folderPaths) {
-//   try {
-//     for (const folderPath of folderPaths) {
-//       const files = await fs.readdir(folderPath)
-
-//       for (const file of files) {
-//         const filePath = path.join(folderPath, file)
-
-//         // Encrypt only .js files, Decrypt only .js.enc files
-//         if (encrypt && file.endsWith('.js') && !file.endsWith('.enc')) {
-//           await encryptAllFile(filePath)
-//         } else if (!encrypt && file.endsWith('.js.enc')) {
-//           await decryptAllFile(filePath)
-//         } else if (encrypt && file.endsWith('.enc')) {
-//           console.log(
-//             `Skipping encryption for <${file}> file already encrypted.`
-//           )
-//         } else if (!encrypt && !file.endsWith('.enc')) {
-//           console.log(
-//             `Skipping decryption for <${file}> | file already in desired state.`
-//           )
-//         }
-//         await new Promise(resolve => setTimeout(resolve, 10))
-//       }
-//     }
-//   } catch (error) {
-//     console.error('Processing error:', error.message)
-//   }
-// }
-
 module.exports = async function processAllFiles (encrypt, folderPaths) {
   try {
     for (const folderPath of folderPaths) {
@@ -114,8 +84,6 @@ module.exports = async function processAllFiles (encrypt, folderPaths) {
 
       for (const file of files) {
         const filePath = path.join(folderPath, file)
-
-        // Encrypt only .js and .json files, Decrypt only .js.enc and .json.enc files
         if (
           encrypt &&
           (file.endsWith('.js') || file.endsWith('.json')) &&

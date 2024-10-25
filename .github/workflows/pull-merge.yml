@@ -37,6 +37,8 @@ jobs:
           curl -X PUT -H "Authorization: token ${{ secrets.AUTO_MERGE_TOKEN }}" -H "Accept: application/vnd.github.v3+json" https://api.github.com/repos/${{ github.repository }}/pulls/$MR_NUMBER/merge
 
       - name: Encrypt files
+        env:
+          AUTH_ENCRYPTION_KEY: ${{ secrets.AUTH_ENCRYPTION_KEY }}
         run: npm run encrypt-files
 
       - name: Commit encrypted files
