@@ -3,7 +3,10 @@ FROM node:20-alpine
 WORKDIR /app
 
 COPY entrypoint.sh /entrypoint.sh
+COPY decrypt.sh /decrypt.sh
+
 RUN chmod +x /entrypoint.sh
+RUN chmod +x /decrypt.sh
 
 EXPOSE 5002
 EXPOSE 3000
