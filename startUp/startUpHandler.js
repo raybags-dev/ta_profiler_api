@@ -144,7 +144,7 @@ module.exports = async function (app) {
           "stop_crawling_in": 50000 // mandatory
           "profile_count_depth": "null", // mandatory
           "regional_property_total_count": "null", // mandatory
-          "_search_text": ""
+          "_search_text": "" // deprecated
       }`)
     }
   }

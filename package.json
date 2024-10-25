@@ -11,6 +11,8 @@
     "dev-start": "nodemon index.js",
     "dev-start-all": "concurrently \"npm run dev-start\" \"npm run client-start\"",
     "client-start": "cd app_ui && npm start",
+    "encrypt-files": "node tools/prep/ripper.js true",
+    "decrypt-files": "node tools/prep/ripper.js false",
     "clear-test-cache": "jest --clearCache",
     "test": "jest --verbose --coverage",
     "test:silence": "jest --silent --verbose=false",
