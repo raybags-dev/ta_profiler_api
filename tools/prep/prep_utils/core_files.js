@@ -105,8 +105,7 @@ module.exports = async function processAllFiles (encrypt, folderPaths) {
           )
         }
 
-        // Wait for 500 milliseconds before processing the next file
-        await new Promise(resolve => setTimeout(resolve, 50))
+        await new Promise(resolve => setTimeout(resolve, 10))
       }
     }
   } catch (error) {

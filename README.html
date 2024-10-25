@@ -2,7 +2,7 @@
         <html>
         <head>
             <meta charset="UTF-8">
-            <title>T-A-CRAWLER</title>
+            <title>Trip Advisor Crawler</title>
             <style>
 /* From extension vscode.github */
 /*---------------------------------------------------------------------------------------------
@@ -138,29 +138,28 @@
         
         </head>
         <body class="vscode-body vscode-light">
-            <h1 id="t-a-crawler">T-A-CRAWLER</h1>
-<p>This is a web crawler API application that facilitates scraping tripAdvisor property profiles and creating property profile leads.</p>
-<h1 id="setup-guide">Setup Guide</h1>
+            <h1 id="trip-advisor-crawler">Trip Advisor Crawler</h1>
+<p>This is a web crawler API for scraping tripAdvisor property profiles and creating property profiles in any  specif region.</p>
 <h2 id="prerequisite">Prerequisite</h2>
 <ol>
 <li>Runtime environment: <code>NodeJs</code></li>
 <li>Framework: <code>express</code></li>
 </ol>
 <ul>
-<li>Node.js v16.18.0 or higher
+<li>Node.js &gt;=20.16.0
 <ul>
-<li>
-<p>If not installed, use brew:</p>
+<li>If not installed, use brew:</li>
+</ul>
 <pre><code class="language-bash">brew install node
 </code></pre>
-</li>
-<li>
-<p>OR with nvm:</p>
+<ul>
+<li>OR with nvm:</li>
+</ul>
 <pre><code class="language-bash"><span class="hljs-comment"># installs nvm (Node Version Manager)</span>
 curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash
 
 <span class="hljs-comment"># download and install Node.js (you may need to restart the terminal)</span>
-`nvm install 18` OR `nvm install 20`
+`nvm install 20`
 
 <span class="hljs-comment"># verifies the right Node.js version is in the environment</span>
 node -v <span class="hljs-comment"># should print `v**.**.*`</span>
@@ -169,13 +168,14 @@ node -v <span class="hljs-comment"># should print `v**.**.*`</span>
 npm -v <span class="hljs-comment"># should print `**.*.***`</span>
 </code></pre>
 </li>
-<li>
-<p>npm (node-package-manager) - will install automatically if Node.js is installed</p>
-</li>
 </ul>
-</li>
-</ul>
-<h2 id="guide">Guide</h2>
+<h2 id="setup-guide">Setup Guide</h2>
+<h3 id="clone-project-repository">Clone project repository</h3>
+<pre><code class="language-bash">git <span class="hljs-built_in">clone</span> https://github.com/raybags-dev/ta_profiler_api.git
+</code></pre>
+<h3 id="cd-into-directory">cd into directory</h3>
+<pre><code class="language-bash"><span class="hljs-built_in">cd</span> ta_profiler_api
+</code></pre>
 <ol>
 <li>
 <p>Open the terminal, navigate to the project folder and run:</p>
@@ -199,67 +199,105 @@ found 0 vulnerabilities
 </code></pre>
 </li>
 </ol>
-<h2 id="note">Note</h2>
+<h3 id="note">Note</h3>
 <ul>
 <li>
-<p>Environment variables required for the application to run are  <code>AUTH_ENCRYPTION_KEY</code> and <code>PROXY_ENDPOINT</code>. They are stored in a <code>.env</code> file.</p>
+<p>Environment variables required for the application to run are  <code>AUTH_ENCRYPTION_KEY</code> <code>NODE_ENV</code>, <code>PUPPETEER_EXECUTABLE_PATH</code> and <code>PROXY_ENDPOINT</code> . They are stored in a <code>.env</code> file.</p>
 </li>
 <li>
 <p>Create this file <code>.env</code> in the root of the project, and paste the following, along with their values:</p>
 <pre><code class="language-bash">AUTH_ENCRYPTION_KEY=&lt;encryption key&gt;
-PROXY_ENDPOINT=<span class="hljs-string">&#x27;&lt;proxy-endpoint&gt;&#x27;</span> <span class="hljs-comment"># ie. http://example:proxy_account@p.webshare.io:&lt;PORT&gt;</span>
+PROXY_ENDPOINT=&lt;proxy-endpoint&gt; <span class="hljs-comment"># ie. http://fdhs_test-rotate:jehasdh@p.testproxies.io:30</span>
+NODE_ENV=development
+PUPPETEER_EXECUTABLE_PATH=/usr/bin/google-chrome-stable
+</code></pre>
+</li>
+<li>
+<p>Decrypt files: You'll need the encryption key saved in .env file for this to work - feel free to reachout for credentials @raybags-dev - <code>baguma.github@gmail.com</code>
+Run:</p>
+<pre><code class="language-bash"><span class="hljs-built_in">chmod</span> +x decrypt.sh &amp;&amp; ./decrypt.sh
 </code></pre>
 </li>
 </ul>
-<ol start="2">
+<ol>
 <li>
 <p>Run the command:</p>
 <pre><code class="language-bash">npm run dev-start
 </code></pre>
-<p>This should start a local development server on your machine at port 5001.</p>
+<p>This should start a local development server on your machine at port 5002.</p>
 <p>If you see output like below in your terminal, then you've successfully started a local dev server on your machine running the API. In case of any error or warnings logs, resolve them accordingly.</p>
+<pre><code class="language-bash">   2024-10-24T06:46:59.034Z is_db_connected: <span class="hljs-literal">true</span> 
+   2024-10-24T06:46:59.038Z db_validation_passed: <span class="hljs-literal">true</span>
+   2024-10-24T06:46:59.059Z memory_usage: 32.61 MB
+   2024-10-24T06:46:59.119Z curren_time: 2024-10-24T06:46:59.058Z
+   2024-10-24T06:46:59.179Z environment: development
+   2024-10-24T06:46:59.239Z current_user: guest_user
+   2024-10-24T06:46:59.299Z is_custom_profile: <span class="hljs-literal">true</span>
+   2024-10-24T06:46:59.359Z custom_profile_name: customProfile
+   2024-10-24T06:46:59.418Z server_running_on_port: 5002
+</code></pre>
 </li>
 </ol>
-<pre><code class="language-bash">[2024-08-30T20:16:19.214Z] [INFO]: {<span class="hljs-string">&quot;db_connected&quot;</span>:<span class="hljs-literal">true</span>,<span class="hljs-string">&quot;db_storage_state&quot;</span>:<span class="hljs-string">&quot;ready&quot;</span>,<span class="hljs-string">&quot;column_count&quot;</span>:50,<span class="hljs-string">&quot;row_count&quot;</span>:109}
-{<span class="hljs-string">&quot;level&quot;</span>:<span class="hljs-string">&quot;info&quot;</span>,<span class="hljs-string">&quot;message&quot;</span>:<span class="hljs-string">&quot;[2024-08-30T20:16:19.214Z] [INFO]: {\&quot;db_connected\&quot;:true,\&quot;db_storage_state\&quot;:\&quot;ready\&quot;,\&quot;column_count\&quot;:50,\&quot;row_count\&quot;:109}&quot;</span>}
-&gt; (2024-08-30T20:16:19.234Z): memory_usage: 29.76 MB
-&gt; (2024-08-30T20:16:19.235Z): curren_time: 8/30/2024, 10:16:19 PM
-&gt; (2024-08-30T20:16:19.235Z): environment: development
-&gt; (2024-08-30T20:16:19.235Z): current_user: &lt;userName&gt;
-&gt; (2024-08-30T20:16:19.235Z): is_custom_profile: <span class="hljs-literal">true</span>
-&gt; (2024-08-30T20:16:19.235Z): custom_profile_name: customProfile
-&gt; (2024-08-30T20:16:19.235Z): server_running_on_port: 5001
-</code></pre>
-<h2 id="endpoints">Endpoints</h2>
-<p>You can send requests to the server using any client like POSTMAN. 7 endpoints have been implimented:</p>
+<h3 id="endpoints">Endpoints</h3>
+<ul>
+<li>You can send requests to the server using any client like POSTMAN.</li>
+<li>These are the available endpoints:</li>
+</ul>
 <ol>
 <li>
-<p>Triggers regional searches (saves collected regional base URL in <code>localData/ta_regionalEndpoint.txt</code>)</p>
+<p>Collected and saves regional base URL in <code>localData/ta_regionalEndpoint.txt</code></p>
 <ul>
 <li>Method: POST</li>
 <li>URL: <code>http://localhost:&lt;PORT&gt;/saleforce/api/v1/get-regional-base-url?region=&lt;region&gt;</code> ie. virginia, amsterdam, or london</li>
-<li>Returned response:<pre><code class="language-json"><span class="hljs-punctuation">{</span>
+<li>Returned response:</li>
+</ul>
+<pre><code class="language-json"><span class="hljs-punctuation">{</span>
     <span class="hljs-attr">&quot;status&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;success&quot;</span><span class="hljs-punctuation">,</span>
     <span class="hljs-attr">&quot;isDone&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-keyword">true</span><span class="hljs-punctuation">,</span>
-    <span class="hljs-attr">&quot;message&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;https://www.tripadvisor.com/Hotels-g28967-oa90-Virginia-Hotels.html&quot;</span>
+    <span class="hljs-attr">&quot;message&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;https://www.tripadvisor.com/Hotels-g28967-Virginia-Hotels.html&quot;</span>
 <span class="hljs-punctuation">}</span>
 </code></pre>
+<ul>
+<li>
+<h3 id="-regional-baseurl-search-with-filters"># Regional baseUrl Search with Filters</h3>
+<p>You can enhance your regional search by using the <code>filters</code> query string. This allows you to apply specific criteria to narrow down search results.</p>
+<ul>
+<li>
+<p><strong>Available Filters</strong>: A comprehensive list of supported filter values and their definitions is available in the <code>src/utils/utilityData/filters.js</code> file.</p>
+</li>
+<li>
+<p><strong>Example Endpoint</strong>: Below is an example of how the final API endpoint should look when filters are applied:
+<code>http://localhost:&lt;PORT&gt;/saleforce/api/v1/get-regional-base-url?region=&lt;region&gt;&amp;filters=&lt;filterKey1&gt;,&lt;filterKey2&gt;</code></p>
+<pre><code class="language-js"><span class="hljs-title class_">Replace</span> <span class="hljs-string">`&lt;filterKey1&gt;,&lt;filterKey2&gt;`</span> <span class="hljs-keyword">with</span> the relevant filter keys.  
+
+</code></pre>
+</li>
+<li>
+<p>For a california regional <code>5-star</code>, <code>5 average rating</code>, with a <code>best-of-the-best travellers'</code> choice award, <code>resort</code>, with a <code>pool</code> and <code>business-themed</code> property search, the final endpoint would look like this:</p>
+<ul>
+<li><code>http://localhost:5001/saleforce/api/v1/get-regional-base-url?region=california&amp;filters=hotel_class_5,av_traveller_rating5,t_choice_best_award,type_resort,has_pool,style_business</code></li>
+</ul>
+</li>
+</ul>
 </li>
 </ul>
 </li>
 <li>
-<p>Initiates collection of all TripAdvisor property endpoints, handles pagination and saves collected URLs in <code>localData/ta_endpoints.txt</code></p>
+<p>Collects all TripAdvisor property endpoints and saves collected URLs in <code>localData/ta_endpoints.txt</code></p>
 <ul>
 <li>Method: POST</li>
-<li>Payload:<pre><code class="language-js">   {
-
+<li>Payload:</li>
+</ul>
+<pre><code class="language-bash">   {
        <span class="hljs-string">&quot;use_proxy&quot;</span>: <span class="hljs-literal">true</span>,
        <span class="hljs-string">&quot;regional_property_total_count&quot;</span>: <span class="hljs-string">&quot;500&quot;</span>
    }
 </code></pre>
-</li>
+<ul>
 <li>URL: <code>http://localhost:&lt;PORT&gt;/saleforce/api/v1/collect_ta_urls</code></li>
-<li>Returned response:<pre><code class="language-bash">{
+<li>Response:</li>
+</ul>
+<pre><code class="language-bash">{
     <span class="hljs-string">&quot;message&quot;</span>: <span class="hljs-string">&quot;Url collection process completed successfully!&quot;</span>,
     <span class="hljs-string">&quot;data&quot;</span>: [
         <span class="hljs-string">&quot;https://www.tripadvisor.com/Hotel_Review-g58313-d122939-Reviews-Williamsburg_Inn_An_Official_Colonial_Williamsburg_Hotel-Williamsburg_Virginia.html&quot;</span>,
@@ -271,38 +309,35 @@ PROXY_ENDPOINT=<span class="hljs-string">&#x27;&lt;proxy-endpoint&gt;&#x27;</spa
 }
 </code></pre>
 </li>
+<li>
+<p>Initiates collection (download, parsing, modeling, validation) of TripAdvisor property profile objects and saves to local file in <code>localData/ta_collected_profiles.txt</code></p>
+<ul>
+<li>Method: POST
+<ul>
+<li>Payload:</li>
 </ul>
 </li>
-<li>
-<p>Initiates collection/build (download, parsing, modeling, validation) of TripAdvisor property profile objects and saves to local file in <code>localData/ta_collected_profiles.txt</code></p>
-<ul>
-<li>
-<p>Method: POST</p>
-<ul>
-<li>Payload:<pre><code class="language-bash">{
+</ul>
+<pre><code class="language-bash">{
  <span class="hljs-string">&quot;headless_mode&quot;</span>: <span class="hljs-literal">true</span>,
  <span class="hljs-string">&quot;save_to_fs&quot;</span>: <span class="hljs-literal">true</span>,
  <span class="hljs-string">&quot;save_to_cloud&quot;</span>: <span class="hljs-literal">false</span>,
  <span class="hljs-string">&quot;use_proxy&quot;</span>: <span class="hljs-literal">true</span>,
- <span class="hljs-string">&quot;profile_count_depth&quot;</span>: <span class="hljs-string">&quot;2000&quot;</span>
+ <span class="hljs-string">&quot;profile_count_depth&quot;</span>: <span class="hljs-string">&quot;2000&quot;</span> <span class="hljs-comment"># sets limit to the number of profile objects you want to process. Useful for testing</span>
 }
 </code></pre>
-</li>
+<ul>
+<li>URL: <code>http://localhost:&lt;PORT&gt;/saleforce/api/v1/collect-ta-property-profiles</code></li>
 </ul>
-</li>
-<li>
-<p>URL: <code>http://localhost:&lt;PORT&gt;/saleforce/api/v1/collect-ta-property-profiles</code></p>
-</li>
-<li>
-<p>Returned response:</p>
+<p>Response:</p>
 <pre><code class="language-json"><span class="hljs-punctuation">{</span>
     <span class="hljs-attr">&quot;status&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;Process started...&quot;</span><span class="hljs-punctuation">,</span>
     <span class="hljs-attr">&quot;isDone&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-keyword">false</span><span class="hljs-punctuation">,</span>
     <span class="hljs-attr">&quot;message&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;The crawling process to collect property profiles has started and could take some time to finish.&quot;</span>
 <span class="hljs-punctuation">}</span>
 </code></pre>
-<p>Inspect <code>localData/ta_collected_profiles.txt</code>, you should start seeing data being appended to this file.</p>
-</li>
+<ul>
+<li>Inspect <code>localData/ta_collected_profiles.txt</code>, you should start seeing data being appended to this file.</li>
 </ul>
 </li>
 <li>
@@ -313,148 +348,214 @@ PROXY_ENDPOINT=<span class="hljs-string">&#x27;&lt;proxy-endpoint&gt;&#x27;</spa
 </li>
 <li>
 <p>URL: <code>http://localhost:&lt;PORT&gt;/saleforce/api/v1/get-configurations</code></p>
-</li>
-<li>
-<p>Returned response:</p>
+<ul>
+<li>Returned response:</li>
+</ul>
 </li>
 </ul>
-<pre><code class="language-js"></code></pre>
+<pre><code class="language-bash">{
+  <span class="hljs-string">&quot;headless_custom_profile&quot;</span>: &lt;String&gt;,
+  <span class="hljs-string">&quot;headless_mode&quot;</span>: &lt;Boolean&gt;,
+  <span class="hljs-string">&quot;save_to_fs&quot;</span>: &lt;Boolean&gt;,
+  <span class="hljs-string">&quot;save_to_db&quot;</span>: &lt;Boolean&gt;,
+  <span class="hljs-string">&quot;save_to_cloud&quot;</span>: &lt;Boolean&gt;,
+  <span class="hljs-string">&quot;use_proxy&quot;</span>: &lt;Boolean&gt;,
+  <span class="hljs-string">&quot;stop_crawling_in&quot;</span>: &lt;Integer&gt;,
+  <span class="hljs-string">&quot;profile_count_depth&quot;</span>: &lt;Integer&gt;,
+  <span class="hljs-string">&quot;regional_property_total_count&quot;</span>: &lt;Integer&gt;,
+  <span class="hljs-string">&quot;_search_text&quot;</span>: &lt;String&gt;
+}
+</code></pre>
+</li>
+<li>
+<p>Sets/saves configuration. All fields must be in the payload for a successful save to the config.json file (single source of truth for server configurations)</p>
 </li>
 </ol>
-<p>{
-&quot;dev_port&quot;: <Integer>,
-&quot;headless_custom_profile&quot;: <String>,
-&quot;headless_mode&quot;: <Boolean>,
-&quot;save_to_fs&quot;: <Boolean>,
-&quot;save_to_db&quot;: <Boolean>,
-&quot;save_to_cloud&quot;: <Boolean>,
-&quot;use_proxy&quot;: <Boolean>,
-&quot;profile_count_depth&quot;: <Number OR String>,
-&quot;regional_property_total_count&quot;: <Number OR String>,
-&quot;_search_text&quot;: <String>
-}</p>
-<pre><code>1. Sets/saves configuration. All fields must be in the payload for a successful save to the config.json file (single source of truth for server configurations)
-- Method: POST
-- URL: `http://localhost:&lt;PORT&gt;/saleforce/api/v1/set-configurations`
+<ul>
+<li>
+<p>Method: POST</p>
+</li>
+<li>
+<p>URL: <code>http://localhost:&lt;PORT&gt;/saleforce/api/v1/set-configurations</code></p>
+</li>
+<li>
+<p>Payload:</p>
+<pre><code class="language-bash">{
+  <span class="hljs-string">&quot;headless_custom_profile&quot;</span>: &lt;String&gt;,
+  <span class="hljs-string">&quot;headless_mode&quot;</span>: &lt;Boolean&gt;,
+  <span class="hljs-string">&quot;save_to_fs&quot;</span>: &lt;Boolean&gt;,
+  <span class="hljs-string">&quot;save_to_db&quot;</span>: &lt;Boolean&gt;,
+  <span class="hljs-string">&quot;save_to_cloud&quot;</span>: &lt;Boolean&gt;,
+  <span class="hljs-string">&quot;use_proxy&quot;</span>: &lt;Boolean&gt;,
+  <span class="hljs-string">&quot;stop_crawling_in&quot;</span>: &lt;Integer&gt;,
+  <span class="hljs-string">&quot;profile_count_depth&quot;</span>: &lt;Integer&gt;,
+  <span class="hljs-string">&quot;regional_property_total_count&quot;</span>: &lt;Integer&gt;,
+  <span class="hljs-string">&quot;_search_text&quot;</span>: &lt;String&gt;
+}
+</code></pre>
+</li>
+<li>
+<p>Note: If successfully saved, the response will also include the saved object.</p>
+</li>
+</ul>
+<ol start="6">
+<li>Returns paginated property profiles (in batches of 500 entries) and the request metadata.</li>
+</ol>
+<ul>
+<li>
+<p>Method: POST</p>
+</li>
+<li>
+<p>URL: <code>http://localhost:&lt;PORT&gt;/saleforce/api/v1/get-collected-profiles</code></p>
+</li>
+<li>
+<p>Payload (the save options below can not all be false):</p>
+<pre><code class="language-bash">{
+  <span class="hljs-string">&quot;save_to_fs&quot;</span>: &lt;Boolean&gt;,
+  <span class="hljs-string">&quot;save_to_cloud&quot;</span>: &lt;Boolean&gt;,
+  <span class="hljs-string">&quot;save_to_db&quot;</span>: &lt;Boolean&gt;,
+}
+</code></pre>
+<p>Response:</p>
+<pre><code class="language-json">   <span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">&quot;status&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">200</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;total_count&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1500</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;currentPage&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;totalPages&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">3</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;message&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;Successfully retrieved data.&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;data&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>...<span class="hljs-punctuation">,</span>...<span class="hljs-punctuation">]</span>
+  <span class="hljs-punctuation">}</span>
+</code></pre>
+</li>
+</ul>
+<ol start="7">
+<li>Sends a  <code>STOP</code> signal to the server. This facilitates closure and cleanup of existing instances of headless browsers and open pages.</li>
+</ol>
+<ul>
+<li>
+<p>Method: POST</p>
+</li>
+<li>
+<p>URL: <code>http://localhost:&lt;PORT&gt;/saleforce/api/v1/stop-process</code></p>
+<p>Response:</p>
+<pre><code class="language-json"><span class="hljs-string">&quot;Process stopped&quot;</span>
+</code></pre>
+</li>
+</ul>
+<ol start="8">
+<li>Sanitizes headless chrome instance incase of <code>Singleton</code> errors.</li>
+</ol>
+<ul>
+<li>
+<p>Method: POST</p>
+</li>
+<li>
+<p>URL: <code>http://localhost:&lt;PORT&gt;/saleforce/api/v1/sanitize-chrome</code></p>
+<p>Response:</p>
+<pre><code class="language-json"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;state&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;success&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;message&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;chrome-custom-profile sanitized&quot;</span>
+<span class="hljs-punctuation">}</span>
 
-- Payload:
- ```bash
- {
-   &quot;dev_port&quot;: &lt;Integer&gt;,
-   &quot;headless_mode&quot;: &lt;Boolean&gt;,
-   &quot;save_to_fs&quot;: &lt;Boolean&gt;,
-   &quot;save_to_db&quot;: &lt;Boolean&gt;,
-   &quot;save_to_cloud&quot;: &lt;Boolean&gt;,
-   &quot;use_proxy&quot;: &lt;Boolean&gt;,
-   &quot;profile_count_depth&quot;: &lt;Number OR String&gt;,
-   &quot;regional_property_total_count&quot;: &lt;Number OR String&gt;,
-   &quot;_search_text&quot;: &lt;String&gt;
- }
- ```
-- Note: If successfully saved, the response will also include the saved object. 
-
-2. Returns paginated collected property profiles (in batches of 500 entries) and the request metadata.
-- Method: POST
-- URL: `http://localhost:&lt;PORT&gt;/saleforce/api/v1/get-collected-profiles`
-
-- Payload:
- ```bash
- {
-   &quot;save_to_fs&quot;: &lt;Boolean&gt;,
-   &quot;save_to_cloud&quot;: &lt;Boolean&gt;,
- }
- ```
-- Response:
- ```js
-      {
-         &quot;status&quot;: 200,
-         &quot;message&quot;: &quot;Successfully retrieved data.&quot;,
-         &quot;total_count&quot;: 0,
-         &quot;data&quot;: [...,...],
-         &quot;currentPage&quot;: 5,
-         &quot;totalPages&quot;: 1500
-     }
-
-3. Sends a  `STOP` signal to the server. This facilitates closure and cleanup of existing instances of headless browsers and open pages.
-- Method: POST
-- URL: `http://localhost:&lt;PORT&gt;/saleforce/api/v1/stop-process`
-
-- Response:
- ```js
-      &quot;Process stopped&quot;
- ```
-
-## Logs
-
-Log files are located in `logs/*.log` (e.g., `error.log`, `info.log`, `warn.log`). These logs include system logs and runtime logs such as errors, warnings, failed and retried downloads, frequencies, invalid objects, and object `metadata`.
-
-
-## Running Application
-### Testing
-```bash
-run `npm test`
+</code></pre>
+</li>
+</ul>
+<ol start="9">
+<li>Updates browser headers and cookies.</li>
+</ol>
+<ul>
+<li>
+<p>Method: POST</p>
+</li>
+<li>
+<p>URL: <code>http://localhost:&lt;PORT&gt;/saleforce/api/v1/update-ta-headers</code></p>
+</li>
+<li>
+<p>Payload:</p>
+<pre><code class="language-bash">{
+  <span class="hljs-string">&quot;type&quot;</span>: <span class="hljs-string">&quot;regional_search&quot;</span>, <span class="hljs-comment"># type options:[&#x27;regional_search&#x27;, &#x27;individual_search&#x27;]</span>
+  <span class="hljs-string">&quot;key_word&quot;</span>:<span class="hljs-string">&quot;beijing&quot;</span> <span class="hljs-comment"># region who&#x27;s ta headers to update</span>
+}
+</code></pre>
+<p>Response:</p>
+<pre><code class="language-bash">  {
+    <span class="hljs-string">&quot;status&quot;</span>: <span class="hljs-string">&quot;success&quot;</span>,
+    <span class="hljs-string">&quot;isHeadersUpdated&quot;</span>: <span class="hljs-literal">true</span>,
+    <span class="hljs-string">&quot;message&quot;</span>: {
+          <span class="hljs-string">&quot;accept-language&quot;</span>: <span class="hljs-string">&quot;en-US,en;q=0.9&quot;</span>,
+          <span class="hljs-string">&quot;upgrade-insecure-requests&quot;</span>: <span class="hljs-string">&quot;1&quot;</span>,
+          <span class="hljs-string">&quot;user-agent&quot;</span>: <span class="hljs-string">&quot;Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Safari/537.36&quot;</span>,
+          <span class="hljs-string">&quot;accept&quot;</span>: <span class="hljs-string">&quot;text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7&quot;</span>,
+          <span class="hljs-string">&quot;cookie&quot;</span>: <span class="hljs-string">&quot;COOKIE&quot;</span>,
+          <span class="hljs-string">&quot;sec-ch-ua&quot;</span>: <span class="hljs-string">&quot;\&quot; Not;A Brand\&quot;;v=\&quot;99\&quot;, \&quot;Google Chrome\&quot;;v=\&quot;127\&quot;, \&quot;Chromium\&quot;;v=\&quot;127\&quot;&quot;</span>,
+          <span class="hljs-string">&quot;sec-ch-ua-mobile&quot;</span>: <span class="hljs-string">&quot;?0&quot;</span>,
+          <span class="hljs-string">&quot;sec-ch-ua-platform&quot;</span>: <span class="hljs-string">&quot;\&quot;Mac OS X\&quot;&quot;</span>
+    }
+  }
+</code></pre>
+<ul>
+<li>The extracted headers above, are parsed and written in the <code>headers/headers.js</code> file, replacing old header objects.</li>
+</ul>
+</li>
+</ul>
+<h3 id="logs">Logs</h3>
+<p>Log files are located in <code>logs/*.log</code> (e.g., <code>error.log</code>, <code>info.log</code>, <code>warn.log</code>). These logs include system logs and runtime logs such as errors, warnings, failed and retried downloads, frequencies, invalid objects, and object <code>metadata</code>.</p>
+<h3 id="running-application">Running Application</h3>
+<h3 id="-testing"># Testing</h3>
+<pre><code class="language-bash">run `npm <span class="hljs-built_in">test</span>`
 </code></pre>
 <p>output example:</p>
-<pre><code class="language-js">    ----------------|---------|----------|---------|---------|-------------------
-    | <span class="hljs-title class_">File</span>             | % <span class="hljs-title class_">Stmts</span>   | % <span class="hljs-title class_">Branch</span>   | % <span class="hljs-title class_">Funcs</span>   | % <span class="hljs-title class_">Lines</span>   | <span class="hljs-title class_">Uncovered</span> <span class="hljs-title class_">Line</span> #s   |
+<pre><code class="language-bash">    ----------------|---------|----------|---------|---------|-------------------
+    | File             | % Stmts   | % Branch   | % Funcs   | % Lines   | Uncovered Line <span class="hljs-comment">#s   |</span>
     | ---------------- | --------- | ---------- | --------- | --------- | ------------------- |
-    | <span class="hljs-title class_">All</span> files        | <span class="hljs-number">29.58</span>     | <span class="hljs-number">13.9</span>       | <span class="hljs-number">29.78</span>     | <span class="hljs-number">29.71</span>     |
-    | configurations   | <span class="hljs-number">68.29</span>     | <span class="hljs-number">37.93</span>      | <span class="hljs-number">100</span>       | <span class="hljs-number">68.29</span>     |
-    | ...strator.<span class="hljs-property">js</span>    | <span class="hljs-number">68.29</span>     | <span class="hljs-number">37.93</span>      | <span class="hljs-number">100</span>       | <span class="hljs-number">68.29</span>     | ...<span class="hljs-number">61</span>,<span class="hljs-number">65</span>,<span class="hljs-number">79</span>,<span class="hljs-number">83</span>-<span class="hljs-number">92</span>   |
-    | middleware       | <span class="hljs-number">30.55</span>     | <span class="hljs-number">4.34</span>       | <span class="hljs-number">50</span>        | <span class="hljs-number">31.42</span>     |
-    | errors.<span class="hljs-property">js</span>        | <span class="hljs-number">26.31</span>     | <span class="hljs-number">0</span>          | <span class="hljs-number">50</span>        | <span class="hljs-number">26.31</span>     | <span class="hljs-number">3</span>-<span class="hljs-number">20</span>,<span class="hljs-number">31</span>-<span class="hljs-number">32</span>          |
-    | ...allenge.<span class="hljs-property">js</span>    | <span class="hljs-number">35.29</span>     | <span class="hljs-number">10</span>         | <span class="hljs-number">50</span>        | <span class="hljs-number">37.5</span>      | <span class="hljs-number">6</span>-<span class="hljs-number">19</span>,<span class="hljs-number">24</span>             |
-    | src/proxy        | <span class="hljs-number">68.42</span>     | <span class="hljs-number">39.13</span>      | <span class="hljs-number">60</span>        | <span class="hljs-number">67.93</span>     |
-    | proxy.<span class="hljs-property">js</span>         | <span class="hljs-number">68.42</span>     | <span class="hljs-number">39.13</span>      | <span class="hljs-number">60</span>        | <span class="hljs-number">67.93</span>     | ...<span class="hljs-number">87</span>-<span class="hljs-number">188</span>,<span class="hljs-number">221</span>-<span class="hljs-number">246</span>   |
-    | src/utils        | <span class="hljs-number">10.78</span>     | <span class="hljs-number">6.12</span>       | <span class="hljs-number">9.61</span>      | <span class="hljs-number">10.85</span>     |
-    | utilities.<span class="hljs-property">js</span>     | <span class="hljs-number">10.78</span>     | <span class="hljs-number">6.12</span>       | <span class="hljs-number">9.61</span>      | <span class="hljs-number">10.85</span>     | <span class="hljs-number">58</span>-<span class="hljs-number">59</span>,<span class="hljs-number">95</span>-<span class="hljs-number">872</span>        |
-    | tools            | <span class="hljs-number">34</span>        | <span class="hljs-number">25.92</span>      | <span class="hljs-number">36.84</span>     | <span class="hljs-number">33.83</span>     |
-    | cleaner.<span class="hljs-property">js</span>       | <span class="hljs-number">12.5</span>      | <span class="hljs-number">5.88</span>       | <span class="hljs-number">14.28</span>     | <span class="hljs-number">12.5</span>      | <span class="hljs-number">6</span>-<span class="hljs-number">71</span>,<span class="hljs-number">77</span>-<span class="hljs-number">91</span>          |
-    | ...taFiles.<span class="hljs-property">js</span>    | <span class="hljs-number">28.88</span>     | <span class="hljs-number">33.33</span>      | <span class="hljs-number">25</span>        | <span class="hljs-number">28.88</span>     | <span class="hljs-number">23</span>-<span class="hljs-number">90</span>               |
-    | logger.<span class="hljs-property">js</span>        | <span class="hljs-number">52.5</span>      | <span class="hljs-number">23.07</span>      | <span class="hljs-number">100</span>       | <span class="hljs-number">52.5</span>      | <span class="hljs-number">10</span>,<span class="hljs-number">40</span>-<span class="hljs-number">65</span>            |
-    | ...ocessor.<span class="hljs-property">js</span>    | <span class="hljs-number">38.09</span>     | <span class="hljs-number">44.44</span>      | <span class="hljs-number">50</span>        | <span class="hljs-number">37.7</span>      | ...<span class="hljs-number">4</span>,<span class="hljs-number">78</span>-<span class="hljs-number">83</span>,<span class="hljs-number">90</span>-<span class="hljs-number">110</span>   |
-    | uuidGen.<span class="hljs-property">js</span>       | <span class="hljs-number">100</span>       | <span class="hljs-number">100</span>        | <span class="hljs-number">100</span>       | <span class="hljs-number">100</span>       |
+    | All files        | 29.58     | 13.9       | 29.78     | 29.71     |
+    | configurations   | 68.29     | 37.93      | 100       | 68.29     |
+    | ...strator.js    | 68.29     | 37.93      | 100       | 68.29     | ...61,65,79,83-92   |
+    | middleware       | 30.55     | 4.34       | 50        | 31.42     |
+    | errors.js        | 26.31     | 0          | 50        | 26.31     | 3-20,31-32          |
+    | ...allenge.js    | 35.29     | 10         | 50        | 37.5      | 6-19,24             |
+    | src/proxy        | 68.42     | 39.13      | 60        | 67.93     |
+    | proxy.js         | 68.42     | 39.13      | 60        | 67.93     | ...87-188,221-246   |
+    | src/utils        | 10.78     | 6.12       | 9.61      | 10.85     |
+    | utilities.js     | 10.78     | 6.12       | 9.61      | 10.85     | 58-59,95-872        |
+    | tools            | 34        | 25.92      | 36.84     | 33.83     |
+    | cleaner.js       | 12.5      | 5.88       | 14.28     | 12.5      | 6-71,77-91          |
+    | ...taFiles.js    | 28.88     | 33.33      | 25        | 28.88     | 23-90               |
+    | logger.js        | 52.5      | 23.07      | 100       | 52.5      | 10,40-65            |
+    | ...ocessor.js    | 38.09     | 44.44      | 50        | 37.7      | ...4,78-83,90-110   |
+    | uuidGen.js       | 100       | 100        | 100       | 100       |
     | ---------------- | --------- | ---------- | --------- | --------- | ------------------- |
-    <span class="hljs-title class_">Test</span> <span class="hljs-title class_">Suites</span>: <span class="hljs-number">9</span> passed, <span class="hljs-number">9</span> total
-    <span class="hljs-title class_">Tests</span>:       <span class="hljs-number">45</span> passed, <span class="hljs-number">45</span> total
-    <span class="hljs-title class_">Snapshots</span>:   <span class="hljs-number">0</span> total
-    <span class="hljs-title class_">Time</span>:        <span class="hljs-number">8.484</span> s
+    Test Suites: 9 passed, 9 total
+    Tests:       45 passed, 45 total
+    Snapshots:   0 total
+    Time:        8.484 s
 </code></pre>
-<h3 id="development">Development</h3>
+<h3 id="-development"># Development</h3>
 <p>To start the application in development mode run:</p>
 <pre><code class="language-bash">npm run dev-start
 </code></pre>
-<h3 id="production">Production</h3>
+<h3 id="-production"># Production</h3>
 <p>To start the application in production mode run:</p>
 <pre><code class="language-bash">npm start
 </code></pre>
-<h2 id="configurations">Configurations:</h2>
-<ul>
-<li>A configuration layer has been added to easen the operation process. The configuration <code>.json</code> file is located in <code>configurations/configs.json</code></li>
-</ul>
-<h3 id="below-are-the-configuration-settings-used-in-this-application">Below are the configuration settings used in this application:</h3>
-<pre><code class="language-js">    {
-      <span class="hljs-string">&#x27;headless_mode&#x27;</span>, <span class="hljs-comment">// Boolean: Whether to run in headless mode or not.</span>
-      <span class="hljs-string">&#x27;headless_custom_profile&#x27;</span>, <span class="hljs-comment">// String: Path to the custom headless browser profile.</span>
-      <span class="hljs-string">&#x27;dev_port&#x27;</span>, <span class="hljs-comment">// Integer: The port number the development server should use.</span>
-      <span class="hljs-string">&#x27;save_to_fs&#x27;</span>, <span class="hljs-comment">// Boolean: Save data to the local filesystem.</span>
-      <span class="hljs-string">&#x27;save_to_db&#x27;</span>, <span class="hljs-comment">// Boolean: Save data to the database.</span>
-      <span class="hljs-string">&#x27;use_proxy&#x27;</span>, <span class="hljs-comment">// Boolean: Use a proxy for web requests.</span>
-      <span class="hljs-string">&#x27;save_to_cloud&#x27;</span>, <span class="hljs-comment">// Boolean: Save data to the cloud.</span>
-      <span class="hljs-string">&#x27;profile_count_depth&#x27;</span>, <span class="hljs-comment">// String: Used to define the depth of profile processing.</span>
-      <span class="hljs-string">&#x27;regional_property_total_count&#x27;</span>, <span class="hljs-comment">// String: Total count of regional properties (nullable).</span>
-      <span class="hljs-string">&#x27;_search_text&#x27;</span> <span class="hljs-comment">// String: The search text used for filtering or querying data.</span>
-    }
+<h3 id="configurations">Configurations:</h3>
+<p>A configuration layer has been added to easen the operation process. The configuration <code>.json</code> file is located in <code>configurations/configs.json</code></p>
+<h3 id="-below-are-the-configuration-settings-used-in-this-application"># Below are the configuration settings used in this application:</h3>
+<pre><code class="language-js">  {
+    <span class="hljs-string">&#x27;headless_mode&#x27;</span>, <span class="hljs-comment">// Boolean: Whether to run in headless mode or not.</span>
+    <span class="hljs-string">&#x27;headless_custom_profile&#x27;</span>, <span class="hljs-comment">// String: Path to the custom headless browser profile.</span>
+    <span class="hljs-string">&#x27;save_to_fs&#x27;</span>, <span class="hljs-comment">// Boolean: Save data to the local filesystem.</span>
+    <span class="hljs-string">&#x27;save_to_db&#x27;</span>, <span class="hljs-comment">// Boolean: Save data to the database.</span>
+    <span class="hljs-string">&#x27;use_proxy&#x27;</span>, <span class="hljs-comment">// Boolean: Use a proxy for web requests.</span>
+    <span class="hljs-string">&#x27;save_to_cloud&#x27;</span>, <span class="hljs-comment">// Boolean: Save data to the cloud.</span>
+    <span class="hljs-string">&#x27;stop_crawling_in&#x27;</span>, <span class="hljs-comment">// Integer: back_off value | min -&gt; 180000 milliseconds (3min) | max -&gt; 86400000 milliseconds (24hrs) - min is set if value is null/undefined</span>
+    <span class="hljs-string">&#x27;profile_count_depth&#x27;</span>, <span class="hljs-comment">// Integer: Used to define the depth of profile processing.</span>
+    <span class="hljs-string">&#x27;regional_property_total_count&#x27;</span>, <span class="hljs-comment">// Integer: Total count used to compute pagination | min -&gt; 30 (which is the number of urls on one page).</span>
+    <span class="hljs-string">&#x27;_search_text&#x27;</span> <span class="hljs-comment">// String: The search text used for filtering or querying data.</span>
+  }
 </code></pre>
-<h2 id="explanation-of-configurations">Explanation of Configurations</h2>
+<h3 id="configurations-details">Configurations details</h3>
 <ol>
-<li>
-<p><strong><code>dev_port</code>:</strong></p>
-<ul>
-<li><strong>Type:</strong> Integer</li>
-<li><strong>Description:</strong> The port number used for development/testing purposes.</li>
-</ul>
-</li>
 <li>
 <p><strong><code>headless_custom_profile</code>:</strong></p>
 <ul>
@@ -491,6 +592,19 @@ run `npm test`
 </ul>
 </li>
 <li>
+<p><strong><code>stop_crawling_in</code>:</strong></p>
+<ul>
+<li><strong>Type:</strong> Integer</li>
+<li><strong>Description:</strong> Backoff value for the spider to stop/resume per 100 objects.
+<ul>
+<li>Min value: 180000 milliseconds (3min)</li>
+<li>Max value: 86400000 milliseconds (24hrs)</li>
+<li>Default value: 180000 milliseconds (3min)</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>
 <p><strong><code>profile_count_depth</code>:</strong></p>
 <ul>
 <li><strong>Type:</strong> Integer</li>
@@ -500,55 +614,56 @@ run `npm test`
 <li>
 <p><strong><code>regional_property_total_count</code>:</strong></p>
 <ul>
-<li><strong>Type:</strong> String/Integer</li>
+<li><strong>Type:</strong> Integer</li>
 <li><strong>Description:</strong> Limits the number of regional property endpoints to be collected. If set to an integer,  the number of ulrs correspodning to this value will be collected. If set to &quot;&quot;, or &quot;null&quot; the entire url catalogue will be collected from all pages calculated. Set this to null for collecting all endpoints.</li>
 </ul>
 </li>
 <li>
 <p><strong><code>_search_text</code>:</strong></p>
 <ul>
-<li>
-<p><strong>Type:</strong> String</p>
-</li>
-<li>
-<p><strong>Description:</strong> This configuration provides ability to customise search results for collecting regional urls. This setting if not null, will override the <code>req.query.region</code> query string from the cliet. see example below:</p>
+<li><strong>Type:</strong> String</li>
+<li><strong>Description:</strong> This configuration provides ability to customise search results for collecting regional urls. This setting if not null, will override the <code>req.query.region</code> query string from the cliet. see example below:
 <ul>
 <li>If this is the setting in <code>configs.json</code>  <code>&quot;_search_text&quot;: &quot;hotels in kampala&quot;</code> , the region value in the example below will be replaced from the below,</li>
 </ul>
-<pre><code class="language-bash">  http://localhost:5001/saleforce/api/v1/get-regional-base-url?region=amsterdam
-
-</code></pre>
-<p>to the below</p>
-<pre><code class="language-bash">      http://localhost:5001/saleforce/api/v1/get-regional-base-url?region=hotels+<span class="hljs-keyword">in</span>+kampala
-</code></pre>
 </li>
 </ul>
 </li>
 </ol>
-<h2 id="note-1">Note:</h2>
+<pre><code class="language-bash">  http://localhost:5002/saleforce/api/v1/get-regional-base-url?region=amsterdam
+
+</code></pre>
+<p>to the below</p>
+<pre><code class="language-bash"> http://localhost:5002/saleforce/api/v1/get-regional-base-url?region=hotels+<span class="hljs-keyword">in</span>+kampala
+</code></pre>
+<h3 id="note-1">Note:</h3>
 <ul>
 <li>Ensure all configurations are correctly set in <code>configs.json</code> file before running the application.</li>
 <li>Modify these settings as per your runtime requirement.</li>
 <li>ALl configurations are required.</li>
 <li>For &lt;save_to_fs&gt;, &lt;save_to_db&gt; and &lt;save_to_cloud&gt;, all save options can never be false.</li>
 </ul>
-<h1 id="react-ui-in-development">React UI (In Development)</h1>
-<h2 id="overview">Overview</h2>
+<h2 id="ui">UI</h2>
+<h3 id="overview">Overview</h3>
 <p>React UI(rquires further development) This interface should provide you with a a simple organized way to interact with the application's features. (Still needs work and some endpoints have not been connected ie. sending a stop single)</p>
-<h2 id="features">Features</h2>
-<h2 id="installation">Installation</h2>
+<h3 id="features">Features</h3>
+<h3 id="installation">Installation</h3>
 <p>Starting up the UI should be done after the server is running. navigate to <code>/app_ui</code> and run the commands below:</p>
 <ol>
-<li><strong>Install Dependencies</strong>:<pre><code class="language-bash">     npm install
-</code></pre>
-</li>
-<li><strong>Run tests</strong>:<pre><code class="language-bash">     npm <span class="hljs-built_in">test</span>
-</code></pre>
-</li>
-<li><strong>Start application</strong>:<pre><code class="language-bash">     npm start
-</code></pre>
-</li>
+<li><strong>Install Dependencies</strong>:</li>
 </ol>
+<pre><code class="language-bash">npm install
+</code></pre>
+<ol start="2">
+<li><strong>Run tests</strong>:</li>
+</ol>
+<pre><code class="language-bash">npm <span class="hljs-built_in">test</span>
+</code></pre>
+<ol start="3">
+<li><strong>Start application</strong>:</li>
+</ol>
+<pre><code class="language-bash">npm start
+</code></pre>
 <h2 id="docker">Docker</h2>
 <ol>
 <li><strong>Pull images</strong>:
@@ -571,47 +686,56 @@ run `npm test`
 <ul>
 <li>You should see ouput like the below:</li>
 </ul>
-<pre><code class="language-bash">  ui-1   | /docker-entrypoint.sh: Looking <span class="hljs-keyword">for</span> shell scripts <span class="hljs-keyword">in</span> /docker-entrypoint.d/
+<pre><code class="language-bash">  Attaching to api-1, ui-1
+  ui-1   | /docker-entrypoint.sh: /docker-entrypoint.d/ is not empty, will attempt to perform configuration
+  ui-1   | /docker-entrypoint.sh: Looking <span class="hljs-keyword">for</span> shell scripts <span class="hljs-keyword">in</span> /docker-entrypoint.d/
   ui-1   | /docker-entrypoint.sh: Launching /docker-entrypoint.d/10-listen-on-ipv6-by-default.sh
-  ui-1   | 10-listen-on-ipv6-by-default.sh: info: IPv6 listen already enabled
+  ui-1   | 10-listen-on-ipv6-by-default.sh: info: Getting the checksum of /etc/nginx/conf.d/default.conf
+  ui-1   | 10-listen-on-ipv6-by-default.sh: info: Enabled listen on IPv6 <span class="hljs-keyword">in</span> /etc/nginx/conf.d/default.conf
   ui-1   | /docker-entrypoint.sh: Sourcing /docker-entrypoint.d/15-local-resolvers.envsh
   ui-1   | /docker-entrypoint.sh: Launching /docker-entrypoint.d/20-envsubst-on-templates.sh
   ui-1   | /docker-entrypoint.sh: Launching /docker-entrypoint.d/30-tune-worker-processes.sh
   ui-1   | /docker-entrypoint.sh: Configuration complete; ready <span class="hljs-keyword">for</span> start up
-  ui-1   | 2024/08/28 18:08:22 [notice] 1<span class="hljs-comment">#1: using the &quot;epoll&quot; event method</span>
-  ui-1   | 2024/08/28 18:08:22 [notice] 1<span class="hljs-comment">#1: nginx/1.27.1</span>
-  ui-1   | 2024/08/28 18:08:22 [notice] 1<span class="hljs-comment">#1: built by gcc 13.2.1 20240309 (Alpine 13.2.1_git20240309) </span>
-  ui-1   | 2024/08/28 18:08:22 [notice] 1<span class="hljs-comment">#1: OS: Linux 6.10.0-linuxkit</span>
-  ui-1   | 2024/08/28 18:08:22 [notice] 1<span class="hljs-comment">#1: getrlimit(RLIMIT_NOFILE): 1048576:1048576</span>
-  ui-1   | 2024/08/28 18:08:22 [notice] 1<span class="hljs-comment">#1: start worker processes</span>
-  ui-1   | 2024/08/28 18:08:22 [notice] 1<span class="hljs-comment">#1: start worker process 22</span>
-  ui-1   | 2024/08/28 18:08:22 [notice] 1<span class="hljs-comment">#1: start worker process 23</span>
-  ui-1   | 2024/08/28 18:08:22 [notice] 1<span class="hljs-comment">#1: start worker process 24</span>
-  ui-1   | 2024/08/28 18:08:22 [notice] 1<span class="hljs-comment">#1: start worker process 25</span>
-  ui-1   | 2024/08/28 18:08:22 [notice] 1<span class="hljs-comment">#1: start worker process 26</span>
-  ui-1   | 2024/08/28 18:08:22 [notice] 1<span class="hljs-comment">#1: start worker process 27</span>
-  ui-1   | 2024/08/28 18:08:22 [notice] 1<span class="hljs-comment">#1: start worker process 28</span>
-  ui-1   | 2024/08/28 18:08:22 [notice] 1<span class="hljs-comment">#1: start worker process 29</span>
-  ui-1   | 2024/08/28 18:08:22 [notice] 1<span class="hljs-comment">#1: start worker process 30</span>
-  ui-1   | 2024/08/28 18:08:22 [notice] 1<span class="hljs-comment">#1: start worker process 31</span>
+  ui-1   | 2024/08/30 21:23:12 [notice] 1<span class="hljs-comment">#1: using the &quot;epoll&quot; event method</span>
+  ui-1   | 2024/08/30 21:23:12 [notice] 1<span class="hljs-comment">#1: nginx/1.27.1</span>
+  ui-1   | 2024/08/30 21:23:12 [notice] 1<span class="hljs-comment">#1: built by gcc 13.2.1 20240309 (Alpine 13.2.1_git20240309) </span>
+  ui-1   | 2024/08/30 21:23:12 [notice] 1<span class="hljs-comment">#1: OS: Linux 6.10.0-linuxkit</span>
+  ui-1   | 2024/08/30 21:23:12 [notice] 1<span class="hljs-comment">#1: getrlimit(RLIMIT_NOFILE): 1048576:1048576</span>
+  ui-1   | 2024/08/30 21:23:12 [notice] 1<span class="hljs-comment">#1: start worker processes</span>
+  ui-1   | 2024/08/30 21:23:12 [notice] 1<span class="hljs-comment">#1: start worker process 30</span>
+  ui-1   | 2024/08/30 21:23:12 [notice] 1<span class="hljs-comment">#1: start worker process 31</span>
+  ui-1   | 2024/08/30 21:23:12 [notice] 1<span class="hljs-comment">#1: start worker process 32</span>
+  ui-1   | 2024/08/30 21:23:12 [notice] 1<span class="hljs-comment">#1: start worker process 33</span>
+  ui-1   | 2024/08/30 21:23:12 [notice] 1<span class="hljs-comment">#1: start worker process 34</span>
+  ui-1   | 2024/08/30 21:23:12 [notice] 1<span class="hljs-comment">#1: start worker process 35</span>
+  ui-1   | 2024/08/30 21:23:12 [notice] 1<span class="hljs-comment">#1: start worker process 36</span>
+  ui-1   | 2024/08/30 21:23:12 [notice] 1<span class="hljs-comment">#1: start worker process 37</span>
+  ui-1   | 2024/08/30 21:23:12 [notice] 1<span class="hljs-comment">#1: start worker process 38</span>
+  ui-1   | 2024/08/30 21:23:12 [notice] 1<span class="hljs-comment">#1: start worker process 39</span>
   api-1  | 
   api-1  | &gt; trip-advisor-crawler@1.0.1 start
   api-1  | &gt; node index.js
   api-1  | 
-  api-1  | &gt; (2024-08-28T18:08:23.990Z): is_database_integrity: <span class="hljs-literal">true</span>
-  api-1  | [2024-08-28T18:08:23.981Z] [INFO]: Connected to &lt;ta_profiles&gt; db
-  api-1  | {<span class="hljs-string">&quot;level&quot;</span>:<span class="hljs-string">&quot;info&quot;</span>,<span class="hljs-string">&quot;message&quot;</span>:<span class="hljs-string">&quot;[2024-08-28T18:08:23.981Z] [INFO]: Connected to &lt;ta_profiles&gt; db&quot;</span>}
-  api-1  | [2024-08-28T18:08:23.993Z] [INFO]: {<span class="hljs-string">&quot;db_connected&quot;</span>:<span class="hljs-literal">true</span>,<span class="hljs-string">&quot;db_storage_state&quot;</span>:<span class="hljs-string">&quot;ready&quot;</span>,<span class="hljs-string">&quot;column_count&quot;</span>:50,<span class="hljs-string">&quot;row_count&quot;</span>:0}
-  api-1  | {<span class="hljs-string">&quot;level&quot;</span>:<span class="hljs-string">&quot;info&quot;</span>,<span class="hljs-string">&quot;message&quot;</span>:<span class="hljs-string">&quot;[2024-08-28T18:08:23.993Z] [INFO]: {\&quot;db_connected\&quot;:true,\&quot;db_storage_state\&quot;:\&quot;ready\&quot;,\&quot;column_count\&quot;:50,\&quot;row_count\&quot;:0}&quot;</span>}
-  api-1  | [2024-08-28T18:08:23.994Z] [INFO]: Database is empty
-  api-1  | {<span class="hljs-string">&quot;level&quot;</span>:<span class="hljs-string">&quot;info&quot;</span>,<span class="hljs-string">&quot;message&quot;</span>:<span class="hljs-string">&quot;[2024-08-28T18:08:23.994Z] [INFO]: Database is empty&quot;</span>}
-  api-1  | &gt; (2024-08-28T18:08:24.038Z): Memory usage: 30.39 MB
-  api-1  | &gt; (2024-08-28T18:08:24.038Z): Current time: 8/28/2024, 6:08:24 PM
-  api-1  | &gt; (2024-08-28T18:08:24.038Z): Environment: production
-  api-1  | &gt; (2024-08-28T18:08:24.038Z): User: guest_user
-  api-1  | &gt; (2024-08-28T18:08:24.038Z): Server running on port: 5001
-  api-1  | &gt; (2024-08-28T18:08:24.038Z): isUsingCustomProfile: <span class="hljs-literal">true</span>
-  api-1  | &gt; (2024-08-28T18:08:24.038Z): Custom profile name: test_profile
+  api-1  | [2024-08-30T21:23:14.492Z] [INFO]: Connected to &lt;ta_profiles&gt; db
+  api-1  | {<span class="hljs-string">&quot;level&quot;</span>:<span class="hljs-string">&quot;info&quot;</span>,<span class="hljs-string">&quot;message&quot;</span>:<span class="hljs-string">&quot;[2024-08-30T21:23:14.492Z] [INFO]: Connected to &lt;ta_profiles&gt; db&quot;</span>}
+  api-1  | &gt; (2024-08-30T21:23:14.718Z): is_database_integrity: <span class="hljs-literal">true</span>
+  api-1  | [2024-08-30T21:23:14.791Z] [INFO]: {<span class="hljs-string">&quot;db_connected&quot;</span>:<span class="hljs-literal">true</span>,<span class="hljs-string">&quot;db_storage_state&quot;</span>:<span class="hljs-string">&quot;ready&quot;</span>,<span class="hljs-string">&quot;column_count&quot;</span>:50,<span class="hljs-string">&quot;row_count&quot;</span>:0}
+  api-1  | {<span class="hljs-string">&quot;level&quot;</span>:<span class="hljs-string">&quot;info&quot;</span>,<span class="hljs-string">&quot;message&quot;</span>:<span class="hljs-string">&quot;[2024-08-30T21:23:14.791Z] [INFO]: {\&quot;db_connected\&quot;:true,\&quot;db_storage_state\&quot;:\&quot;ready\&quot;,\&quot;column_count\&quot;:50,\&quot;row_count\&quot;:0}&quot;</span>}
+  api-1  | [2024-08-30T21:23:14.797Z] [INFO]: Database is empty
+  api-1  | {<span class="hljs-string">&quot;level&quot;</span>:<span class="hljs-string">&quot;info&quot;</span>,<span class="hljs-string">&quot;message&quot;</span>:<span class="hljs-string">&quot;[2024-08-30T21:23:14.797Z] [INFO]: Database is empty&quot;</span>}
+  api-1  | &gt; (2024-08-30T21:23:14.806Z): Error during cleanup: EBUSY: resource busy or locked, <span class="hljs-built_in">rmdir</span> <span class="hljs-string">&#x27;/app/customProfile&#x27;</span>
+  api-1  | &gt; (2024-08-30T21:23:16.953Z): 
+  api-1  | &gt; Testing browser integrity...
+  api-1  | &gt; (2024-08-30T21:23:17.546Z): Visiting https://example.com
+  api-1  | &gt; (2024-08-30T21:23:19.219Z): Page title: Example Domain
+  api-1  | &gt; (2024-08-30T21:23:19.464Z): Browser integrity established!
+  api-1  | &gt; (2024-08-30T21:23:19.514Z): memory_usage: 36.86 MB
+  api-1  | &gt; (2024-08-30T21:23:19.515Z): curren_time: 8/30/2024, 9:23:19 PM
+  api-1  | &gt; (2024-08-30T21:23:19.515Z): environment: production
+  api-1  | &gt; (2024-08-30T21:23:19.515Z): current_user: guest_user
+  api-1  | &gt; (2024-08-30T21:23:19.515Z): is_custom_profile: <span class="hljs-literal">true</span>
+  api-1  | &gt; (2024-08-30T21:23:19.515Z): custom_profile_name: customProfile
+  api-1  | &gt; (2024-08-30T21:23:19.515Z): server_running_on_port: 5002
 </code></pre>
 <ul>
 <li>Examin the output if all looks good, you should be good to send request to the server.</li>
@@ -619,12 +743,19 @@ run `npm test`
 <ol>
 <li><strong>Stop the application</strong>:
 <ul>
-<li>You can stop the application by running:</li>
+<li>To stop the application, run:</li>
 </ul>
-<pre><code class="language-bash">  docker compose down
-</code></pre>
 </li>
 </ol>
+<pre><code class="language-bash">  docker compose down ----volumes
+</code></pre>
+<p>Note:</p>
+<ul>
+<li>The option to customize the Puppeteer folder was removed because the folder is mounted as a volume in Docker and needs to remain constant to ensure consistent application behavior</li>
+<li>The base image is using platform <code>linux/arm64</code> . If changes are made on API source code, rebuild the image using</li>
+</ul>
+<pre><code class="language-bash">docker build -f Dockerfile.api --platform linux/arm64 -t t-a-crawler-api:latest .
+</code></pre>
 
             
             
