@@ -318,64 +318,6 @@ const toolRegistry = {
   generateUUID: function () {
     return uuidv4()
   },
-  processSecrets: async function (encryptContent) {
-    const filePath = 'auth/serviceAccountKey.txt'
-    try {
-      const content = await fsPromises.readFile(filePath, 'utf-8')
-      if (!content.trim())
-        throw new Error(
-          'Auth content is missing in "auth/serviceAccountKey.txt"'
-        )
-
-      // Check if content is currently encrypted
-      const isEncrypted = toolRegistry.isContentEncrypted(content)
-
-      if (encryptContent && !isEncrypted) {
-        const encryptedContent = toolRegistry.encrypt(encryptionKey, content)
-        await fsPromises.writeFile(filePath, encryptedContent)
-        devLogger(`Processing authorization... ${filePath}`, 'info')
-      } else if (!encryptContent && isEncrypted) {
-        const decryptedContent = toolRegistry.decrypt(encryptionKey, content)
-        await fsPromises.writeFile(filePath, decryptedContent)
-        filePath(`Processing authorization... ${filePath}`, 'info')
-      } else {
-        devLogger(
-          `Auth state intact: ${encryptContent ? 'encrypted' : 'decrypted'}`,
-          'info'
-        )
-      }
-    } catch (error) {
-      devLogger(`Error processing file: ${error}`, 'error')
-    }
-  },
-  isContentEncrypted: function (content) {
-    return /^[0-9A-Fa-f]{32}/.test(content)
-  },
-  encrypt: function (key, text) {
-    const iv = crypto.randomBytes(16)
-    const cipher = crypto.createCipheriv(
-      'aes-256-cbc',
-      Buffer.from(key, 'hex'),
-      iv
-    )
-    let encrypted = cipher.update(text, 'utf8', 'hex')
-    encrypted += cipher.final('hex')
-    const encryptedContent = iv.toString('hex') + encrypted
-    return encryptedContent
-  },
-  decrypt: function (key, text) {
-    const iv = Buffer.from(text.slice(0, 32), 'hex')
-    // Extract the encrypted text
-    const encryptedText = text.slice(32)
-    const decipher = crypto.createDecipheriv(
-      'aes-256-cbc',
-      Buffer.from(key, 'hex'),
-      iv
-    )
-    let decrypted = decipher.update(encryptedText, 'hex', 'utf8')
-    decrypted += decipher.final('utf8')
-    return decrypted
-  },
   checkAuthExists: async function () {
     const filePath = 'auth/serviceAccountKey.txt'
 
