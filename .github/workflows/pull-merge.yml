@@ -1,4 +1,4 @@
-name: Auto Encrypt & Merge to main
+name: Auto Merge to main
 
 on:
   push:
@@ -13,41 +13,20 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v3
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v3
-        with:
-          node-version: "20"
-
-      - name: Install dependencies
-        run: npm install
-
-      - name: Ensure jq is available
-        run: sudo apt-get install -y jq
-
       - name: Create Merge Request and Merge
         run: |
+          # Create the merge request
           MR_RESPONSE=$(curl -X POST -H "Authorization: token ${{ secrets.AUTO_MERGE_TOKEN }}" -H "Accept: application/vnd.github.v3+json" https://api.github.com/repos/${{ github.repository }}/pulls -d "{\"title\": \"Automated MR from ray__staging to main\", \"head\": \"ray__staging\", \"base\": \"main\"}")
           MR_NUMBER=$(echo $MR_RESPONSE | jq -r ".number")
 
+          # Check if MR was successfully created
           if [ -z "$MR_NUMBER" ]; then
             echo "Failed to create Merge Request"
             exit 1
           fi
 
+          # Merge the MR
           curl -X PUT -H "Authorization: token ${{ secrets.AUTO_MERGE_TOKEN }}" -H "Accept: application/vnd.github.v3+json" https://api.github.com/repos/${{ github.repository }}/pulls/$MR_NUMBER/merge
-
-      - name: Encrypt files
-        env:
-          AUTH_ENCRYPTION_KEY: ${{ secrets.AUTH_ENCRYPTION_KEY }}
-        run: npm run encrypt-files
-
-      - name: Commit encrypted files
-        run: |
-          git config --global user.name "GitHub Action"
-          git config --global user.email "action@github.com"
-          git add .
-          git commit -m "Encrypt files before merge to main"
-          git push origin main
 
       - name: Delete ray__staging branch
         run: |
