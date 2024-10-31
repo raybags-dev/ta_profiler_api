@@ -652,6 +652,7 @@ const toolRegistry = {
   handleFrameDetachError: async function (error) {
     const err_msg = [
       'Protocol error (Network.setExtraHTTPHeaders)',
+      'Protocol error (Network.setUserAgentOverride)',
       'Attempted to use detached Frame',
       'Navigating frame was detached',
       'Waiting for selector',
