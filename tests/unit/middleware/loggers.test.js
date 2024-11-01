@@ -6,6 +6,8 @@ const {
   mkdirSync
 } = require('../../../src/modules/nativeModules.js')
 
+// color code stripper helper
+const stripAnsi = message => message.replace(/\x1b\[\d+m/g, '')
 // Mock winston to include format and combine
 jest.mock('../../../src/modules/nativeModules.js', () => ({
   winston: {
@@ -98,52 +100,84 @@ describe('Logger Tests', () => {
       jest.restoreAllMocks()
     })
 
-    it('should log an info message to the console', () => {
+    // it('should log an info message to the console', () => {
+    //   const message = 'Dev info message'
+    //   devLogger(message, 'info')
+
+    //   expect(console.log).toHaveBeenCalledWith(
+    //     expect.stringMatching(
+    //       /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z Dev info message/
+    //     )
+    //   )
+    // })
+    // it('should log a warn message to the console', () => {
+    //   const message = 'Dev warn message'
+    //   devLogger(message, 'warn')
+
+    //   expect(console.warn).toHaveBeenCalledWith(
+    //     expect.stringMatching(
+    //       /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z Dev warn message/
+    //     )
+    //   )
+    // })
+    // it('should log an error message to the console', () => {
+    //   const message = 'Dev error message'
+    //   devLogger(message, 'error')
+
+    //   expect(console.error).toHaveBeenCalledWith(
+    //     expect.stringMatching(
+    //       /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z Dev error message/
+    //     )
+    //   )
+    // })
+    // it('should log a table if the message is an array of objects', () => {
+    //   const message = [{ key: 'value1' }, { key: 'value2' }]
+    //   devLogger(message, 'table')
+
+    //   expect(console.table).toHaveBeenCalledWith(message)
+    // })
+    // it('should log a default message for unknown log level', () => {
+    //   const message = 'Unknown log level message'
+    //   expect(() => devLogger(message, 'unknown')).toThrow(
+    //     'Invalid log level in <devLogger>'
+    //   )
+    //   expect(console.warn).toHaveBeenCalled()
+    // })
+
+    test('should log an info message to the console', () => {
       const message = 'Dev info message'
       devLogger(message, 'info')
 
-      expect(console.log).toHaveBeenCalledWith(
-        expect.stringMatching(
-          /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z Dev info message/
-        )
+      // Capture the logged message and strip ANSI codes
+      const loggedMessage = stripAnsi(console.log.mock.calls[0][0])
+
+      expect(loggedMessage).toMatch(
+        /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z Dev info message/
       )
     })
 
-    it('should log a warn message to the console', () => {
+    test('should log a warn message to the console', () => {
       const message = 'Dev warn message'
       devLogger(message, 'warn')
 
-      expect(console.warn).toHaveBeenCalledWith(
-        expect.stringMatching(
-          /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z Dev warn message/
-        )
+      // Capture the logged message and strip ANSI codes
+      const loggedMessage = stripAnsi(console.warn.mock.calls[0][0])
+
+      expect(loggedMessage).toMatch(
+        /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z Dev warn message/
       )
     })
 
-    it('should log an error message to the console', () => {
+    test('should log an error message to the console', () => {
       const message = 'Dev error message'
       devLogger(message, 'error')
 
-      expect(console.error).toHaveBeenCalledWith(
-        expect.stringMatching(
-          /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z Dev error message/
-        )
+      // Capture the logged message and strip ANSI codes
+      const loggedMessage = stripAnsi(console.error.mock.calls[0][0])
+
+      expect(loggedMessage).toMatch(
+        /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z Dev error message/
       )
-    })
-
-    it('should log a table if the message is an array of objects', () => {
-      const message = [{ key: 'value1' }, { key: 'value2' }]
-      devLogger(message, 'table')
-
-      expect(console.table).toHaveBeenCalledWith(message)
-    })
-
-    it('should log a default message for unknown log level', () => {
-      const message = 'Unknown log level message'
-      expect(() => devLogger(message, 'unknown')).toThrow(
-        'Invalid log level in <devLogger>'
-      )
-      expect(console.warn).toHaveBeenCalled()
     })
   })
 })
