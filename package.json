@@ -1,7 +1,7 @@
 {
-  "name": "trip-advisor-crawler",
-  "version": "1.0.2",
-  "description": "This is a web crawler API to facilitates scraping tripAdvisor property profiles and creating property profiles.",
+  "name": "ray-trip-advisor-crawler-api",
+  "version": "2.0.0",
+  "description": "This is a web crawler express-api that uses puppeteer to crawl, scraping, parse, build, and save tripAdvisor property profiles.",
   "main": "index.js",
   "type": "commonjs",
   "directories": {
