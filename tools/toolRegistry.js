@@ -649,15 +649,34 @@ const toolRegistry = {
       return null
     }
   },
+  detailedErrorLogger: function (error) {
+    const targetErrorMessage = 'Cannot read properties of null'
+
+    if (error instanceof Error && error.message.includes(targetErrorMessage)) {
+      devLogger(`Error: ${error.message}`, 'error')
+      devLogger(`Stack Trace: ${error.stack}`, 'error')
+    } else {
+      devLogger(`Error: ${error.message}`, 'error')
+    }
+  },
   handleFrameDetachError: async function (error) {
+    Error.captureStackTrace(error)
     const err_msg = [
       'Protocol error (Network.setExtraHTTPHeaders)',
       'Protocol error (Network.setUserAgentOverride)',
+      'Network.setUserAgentOverride timed out',
+      "Increase the 'protocolTimeout'",
       'Attempted to use detached Frame',
+      'Requesting main frame too early',
       'Navigating frame was detached',
       'Waiting for selector',
+      'Connection closed',
       'Protocol error',
-      'Target closed'
+      'protocolTimeout',
+      'Target closed',
+      'ProtocolError',
+      'timed out',
+      'Network'
     ]
 
     if (err_msg.some(msg => error.message.includes(msg))) {
@@ -669,6 +688,7 @@ const toolRegistry = {
         error: null
       }
     }
+    console.log(error.stack)
     return {
       isDone: true,
       data: null,
