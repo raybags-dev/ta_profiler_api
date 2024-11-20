@@ -1,15 +1,17 @@
-# Trip Advisor Crawler
+# Trip Advisor Crawler API
 
 This is a web crawler API for scraping tripAdvisor property profiles and creating property profiles in any  specif region.
 
 ## Prerequisite 
 1. Runtime environment: `NodeJs`
 2. Framework: `express`
-  - Node.js >=20.16.0 
+   
+  - Node.js >=20.16.0
     - If not installed, use brew: 
     ```bash
     brew install node
     ```
+
     - OR with nvm:
     ```bash
     # installs nvm (Node Version Manager)
@@ -25,16 +27,10 @@ This is a web crawler API for scraping tripAdvisor property profiles and creatin
     npm -v # should print `**.*.***`
     ```
 
-## Setup Guide
-### Clone project repository
-  ```bash
-  git clone https://github.com/raybags-dev/ta_profiler_api.git
-  ```
+  - npm (node-package-manager) - will install automatically if Node.js is installed
 
-###  cd into directory
-  ```bash
-  cd ta_profiler_api
-  ```
+
+## Guide
 
 1. Open the terminal, navigate to the project folder and run:
     ```bash
@@ -59,11 +55,11 @@ This is a web crawler API for scraping tripAdvisor property profiles and creatin
     found 0 vulnerabilities
     ```
 
-###  Note
+## Note
 
-- Environment variables required for the application to run are  `AUTH_ENCRYPTION_KEY` `NODE_ENV`, `PUPPETEER_EXECUTABLE_PATH` and `PROXY_ENDPOINT` . They are stored in a `.env` file.
+- Environment variables required for the application to run are  `AUTH_ENCRYPTION_KEY` `NODE_ENV`, `PUPPETEER_EXECUTABLE_PATH` and `PROXY_ENDPOINT`. They are stored in a `.env` file.
 
-- Create this file `.env` in the root of the project, and paste the following, along with their values:
+- Create this file `.env` (should be created automatically) in the root of the project, and paste the following, along with their values:
 
     ```bash
     AUTH_ENCRYPTION_KEY=<encryption key>
@@ -71,9 +67,7 @@ This is a web crawler API for scraping tripAdvisor property profiles and creatin
     NODE_ENV=development
     PUPPETEER_EXECUTABLE_PATH=/usr/bin/google-chrome-stable
     ```
-
-- Decrypt files: You'll need the encryption key saved in .env file for this to work - feel free to reachout for credentials @raybags-dev - `baguma.github@gmail.com`
-    Run:
+- Decrypt files: You'll need the encryption key saved in .env file for this to work - feel free to reachout for credentials @[raybags-dev](https://github.com/raybags-dev) - baguma.github@gmail.com.  Run:
     ```bash
     chmod +x decrypt.sh && ./decrypt.sh
     ```
@@ -83,7 +77,7 @@ This is a web crawler API for scraping tripAdvisor property profiles and creatin
     ```bash
     npm run dev-start
     ```
-    This should start a local development server on your machine at port 5002.
+    This should start a local development server on your machine at port 5001.
 
     If you see output like below in your terminal, then you've successfully started a local dev server on your machine running the API. In case of any error or warnings logs, resolve them accordingly. 
 
@@ -96,10 +90,10 @@ This is a web crawler API for scraping tripAdvisor property profiles and creatin
       2024-10-24T06:46:59.239Z current_user: guest_user
       2024-10-24T06:46:59.299Z is_custom_profile: true
       2024-10-24T06:46:59.359Z custom_profile_name: customProfile
-      2024-10-24T06:46:59.418Z server_running_on_port: 5002
+      2024-10-24T06:46:59.418Z server_running_on_port: 5001
    ```
 
-###  Endpoints
+## Endpoints
 
 - You can send requests to the server using any client like POSTMAN. 
 - These are the available endpoints:
@@ -114,7 +108,7 @@ This is a web crawler API for scraping tripAdvisor property profiles and creatin
         "message": "https://www.tripadvisor.com/Hotels-g28967-Virginia-Hotels.html"
     }
     ```
-    - ### # Regional baseUrl Search with Filters
+    - ### Regional baseUrl Search with Filters
 
       You can enhance your regional search by using the `filters` query string. This allows you to apply specific criteria to narrow down search results.
 
@@ -123,11 +117,11 @@ This is a web crawler API for scraping tripAdvisor property profiles and creatin
        `http://localhost:<PORT>/saleforce/api/v1/get-regional-base-url?region=<region>&filters=<filterKey1>,<filterKey2>`
 
         ```js
-        Replace `<filterKey1>,<filterKey2>` with the relevant filter keys.  
-
+        Replace `<filterKey1>,<filterKey2>` with the relevant filter keys.
+        ```
       - For a california regional `5-star`, `5 average rating`, with a `best-of-the-best travellers'` choice award, `resort`, with a `pool` and `business-themed` property search, the final endpoint would look like this: 
         - `http://localhost:5001/saleforce/api/v1/get-regional-base-url?region=california&filters=hotel_class_5,av_traveller_rating5,t_choice_best_award,type_resort,has_pool,style_business`  
-  
+
 2. Collects all TripAdvisor property endpoints and saves collected URLs in `localData/ta_endpoints.txt`
     - Method: POST
     - Payload:
@@ -192,10 +186,12 @@ This is a web crawler API for scraping tripAdvisor property profiles and creatin
       "use_proxy": <Boolean>,
       "stop_crawling_in": <Integer>,
       "profile_count_depth": <Integer>,
+      "max_page_limiter": <Integer>,
       "regional_property_total_count": <Integer>,
-      "_search_text": <String>
+      "_search_text": <String> # No need to use this field - instead filters can be used.
     }
       ```
+
 5. Sets/saves configuration. All fields must be in the payload for a successful save to the config.json file (single source of truth for server configurations)
   - Method: POST
   - URL: `http://localhost:<PORT>/saleforce/api/v1/set-configurations`
@@ -211,8 +207,9 @@ This is a web crawler API for scraping tripAdvisor property profiles and creatin
       "use_proxy": <Boolean>,
       "stop_crawling_in": <Integer>,
       "profile_count_depth": <Integer>,
+      "max_page_limiter": <Integer>,
       "regional_property_total_count": <Integer>,
-      "_search_text": <String>
+      "_search_text": <String> # under implimentation - Not working at the moment 
     }
     ```
   - Note: If successfully saved, the response will also include the saved object. 
@@ -294,13 +291,13 @@ This is a web crawler API for scraping tripAdvisor property profiles and creatin
 
     - The extracted headers above, are parsed and written in the `headers/headers.js` file, replacing old header objects.
 
-###  Logs
+## Logs
 
 Log files are located in `logs/*.log` (e.g., `error.log`, `info.log`, `warn.log`). These logs include system logs and runtime logs such as errors, warnings, failed and retried downloads, frequencies, invalid objects, and object `metadata`.
 
 
-###  Running Application
-### # Testing
+## Running Application
+### Testing
 ```bash
 run `npm test`
 ```
@@ -333,22 +330,22 @@ output example:
     Time:        8.484 s
 ```
 
-### # Development
+### Development
 To start the application in development mode run:
 ```bash
 npm run dev-start
 ```
 
-### # Production
+### Production
 To start the application in production mode run:
 ```bash
 npm start
 ```
 
-###  Configurations:
+## Configurations:
 A configuration layer has been added to easen the operation process. The configuration `.json` file is located in `configurations/configs.json`
 
-### # Below are the configuration settings used in this application:
+### Below are the configuration settings used in this application:
 
 ```js
   {
@@ -360,12 +357,13 @@ A configuration layer has been added to easen the operation process. The configu
     'save_to_cloud', // Boolean: Save data to the cloud.
     'stop_crawling_in', // Integer: back_off value | min -> 180000 milliseconds (3min) | max -> 86400000 milliseconds (24hrs) - min is set if value is null/undefined
     'profile_count_depth', // Integer: Used to define the depth of profile processing.
+    'max_page_limiter', // Integer: Limits the number of endpoints processed by the profileSpider in parallel concurrently. If null or an empty string is provided, the system will calculate url count to be processed based on machine CPU count and memory (meaning 50 endpoints maybe processed per request at a given time)
     'regional_property_total_count', // Integer: Total count used to compute pagination | min -> 30 (which is the number of urls on one page).
-    '_search_text' // String: The search text used for filtering or querying data.
+    '_search_text' // No need to use this field - instead filters can be used.
   }
 ```
 
-###   Configurations details
+##  Configurations details
 
 1. **``headless_custom_profile``:**
    - **Type:** String
@@ -397,41 +395,40 @@ A configuration layer has been added to easen the operation process. The configu
 7. **``profile_count_depth``:**
    - **Type:** Integer
    - **Description:** Limits the number of property profiles processed based on this depth value. If set to an integer,  the number of profiles ulrs correspodning to this value will be processed. If set to "", or "null" the entire url catalogue will be processed. Set this to null for collecting production data.
+
+8. **``max_page_limiter``:**
+   - **Type:** Integer
+   - **Description:** Limits the number of endpoints processed by the profileSpider in parallel concurrently. If null or an empty string is provided, the system will calculate url count to be processed based on machine CPU count and memory (meaning 50 endpoints maybe processed per request at a given time).
   
-8. **``regional_property_total_count``:**
+9. **``regional_property_total_count``:**
    - **Type:** Integer
    - **Description:** Limits the number of regional property endpoints to be collected. If set to an integer,  the number of ulrs correspodning to this value will be collected. If set to "", or "null" the entire url catalogue will be collected from all pages calculated. Set this to null for collecting all endpoints.
 
-9. **``_search_text``:**
-   - **Type:** String
-   - **Description:** This configuration provides ability to customise search results for collecting regional urls. This setting if not null, will override the `req.query.region` query string from the cliet. see example below:
-     - If this is the setting in `configs.json`  `"_search_text": "hotels in kampala"` , the region value in the example below will be replaced from the below, 
- ```bash
-   http://localhost:5002/saleforce/api/v1/get-regional-base-url?region=amsterdam
+10. ~~**``_search_text``:**~~
+   ~~- **Type:** String~~
+   ~~- **Description:** This configuration provides ability to customise search results for collecting regional urls. This setting if not null, will override the ~~`req.query.region` query string from the cliet. see example below:~~
+     ~~- If this is the setting in `configs.json`  `"_search_text": "hotels in kampala"` , the region value in the example below will be replaced from the below, ~~
+    ~~http://localhost:5001/saleforce/api/v1/get-regional-base-url?region=amsterdam~~
+    to the below
+    ~~http://localhost:5001/saleforce/api/v1/get-regional-base-url?region=hotels+in+kampala~~
 
- ```
-   to the below
-
- ```bash
-  http://localhost:5002/saleforce/api/v1/get-regional-base-url?region=hotels+in+kampala
- ```
     
-###  Note:
+## Note:
 - Ensure all configurations are correctly set in `configs.json` file before running the application.
 - Modify these settings as per your runtime requirement.
 - ALl configurations are required.
 - For <save_to_fs>, <save_to_db> and <save_to_cloud>, all save options can never be false. 
 
 
-## UI 
+# React UI (In Development)
 
-###  Overview
+## Overview
 
 React UI(rquires further development) This interface should provide you with a a simple organized way to interact with the application's features. (Still needs work and some endpoints have not been connected ie. sending a stop single)
 
-###  Features
+## Features
 
-###  Installation
+## Installation
 
 Starting up the UI should be done after the server is running. navigate to `/app_ui` and run the commands below:
  
@@ -514,7 +511,7 @@ npm start
    api-1  | > (2024-08-30T21:23:19.515Z): current_user: guest_user
    api-1  | > (2024-08-30T21:23:19.515Z): is_custom_profile: true
    api-1  | > (2024-08-30T21:23:19.515Z): custom_profile_name: customProfile
-   api-1  | > (2024-08-30T21:23:19.515Z): server_running_on_port: 5002
+   api-1  | > (2024-08-30T21:23:19.515Z): server_running_on_port: 5001
  ```
 
    - Examin the output if all looks good, you should be good to send request to the server.

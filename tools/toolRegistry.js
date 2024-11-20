@@ -688,7 +688,7 @@ const toolRegistry = {
         error: null
       }
     }
-    console.log(error.stack)
+    //console.log(error.stack)
     return {
       isDone: true,
       data: null,
