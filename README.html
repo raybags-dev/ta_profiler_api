@@ -2,7 +2,7 @@
         <html>
         <head>
             <meta charset="UTF-8">
-            <title>Trip Advisor Crawler</title>
+            <title>Trip Advisor Crawler API</title>
             <style>
 /* From extension vscode.github */
 /*---------------------------------------------------------------------------------------------
@@ -138,7 +138,7 @@
         
         </head>
         <body class="vscode-body vscode-light">
-            <h1 id="trip-advisor-crawler">Trip Advisor Crawler</h1>
+            <h1 id="trip-advisor-crawler-api">Trip Advisor Crawler API</h1>
 <p>This is a web crawler API for scraping tripAdvisor property profiles and creating property profiles in any  specif region.</p>
 <h2 id="prerequisite">Prerequisite</h2>
 <ol>
@@ -146,7 +146,8 @@
 <li>Framework: <code>express</code></li>
 </ol>
 <ul>
-<li>Node.js &gt;=20.16.0
+<li>
+<p>Node.js &gt;=20.16.0</p>
 <ul>
 <li>If not installed, use brew:</li>
 </ul>
@@ -168,14 +169,11 @@ node -v <span class="hljs-comment"># should print `v**.**.*`</span>
 npm -v <span class="hljs-comment"># should print `**.*.***`</span>
 </code></pre>
 </li>
+<li>
+<p>npm (node-package-manager) - will install automatically if Node.js is installed</p>
+</li>
 </ul>
-<h2 id="setup-guide">Setup Guide</h2>
-<h3 id="clone-project-repository">Clone project repository</h3>
-<pre><code class="language-bash">git <span class="hljs-built_in">clone</span> https://github.com/raybags-dev/ta_profiler_api.git
-</code></pre>
-<h3 id="cd-into-directory">cd into directory</h3>
-<pre><code class="language-bash"><span class="hljs-built_in">cd</span> ta_profiler_api
-</code></pre>
+<h2 id="guide">Guide</h2>
 <ol>
 <li>
 <p>Open the terminal, navigate to the project folder and run:</p>
@@ -199,13 +197,13 @@ found 0 vulnerabilities
 </code></pre>
 </li>
 </ol>
-<h3 id="note">Note</h3>
+<h2 id="note">Note</h2>
 <ul>
 <li>
-<p>Environment variables required for the application to run are  <code>AUTH_ENCRYPTION_KEY</code> <code>NODE_ENV</code>, <code>PUPPETEER_EXECUTABLE_PATH</code> and <code>PROXY_ENDPOINT</code> . They are stored in a <code>.env</code> file.</p>
+<p>Environment variables required for the application to run are  <code>AUTH_ENCRYPTION_KEY</code> <code>NODE_ENV</code>, <code>PUPPETEER_EXECUTABLE_PATH</code> and <code>PROXY_ENDPOINT</code>. They are stored in a <code>.env</code> file.</p>
 </li>
 <li>
-<p>Create this file <code>.env</code> in the root of the project, and paste the following, along with their values:</p>
+<p>Create this file <code>.env</code> (should be created automatically) in the root of the project, and paste the following, along with their values:</p>
 <pre><code class="language-bash">AUTH_ENCRYPTION_KEY=&lt;encryption key&gt;
 PROXY_ENDPOINT=&lt;proxy-endpoint&gt; <span class="hljs-comment"># ie. http://fdhs_test-rotate:jehasdh@p.testproxies.io:30</span>
 NODE_ENV=development
@@ -213,8 +211,7 @@ PUPPETEER_EXECUTABLE_PATH=/usr/bin/google-chrome-stable
 </code></pre>
 </li>
 <li>
-<p>Decrypt files: You'll need the encryption key saved in .env file for this to work - feel free to reachout for credentials @raybags-dev - <code>baguma.github@gmail.com</code>
-Run:</p>
+<p>Decrypt files: You'll need the encryption key saved in .env file for this to work - feel free to reachout for credentials @<a href="https://github.com/raybags-dev">raybags-dev</a> - <a href="mailto:baguma.github@gmail.com">baguma.github@gmail.com</a>.  Run:</p>
 <pre><code class="language-bash"><span class="hljs-built_in">chmod</span> +x decrypt.sh &amp;&amp; ./decrypt.sh
 </code></pre>
 </li>
@@ -224,7 +221,7 @@ Run:</p>
 <p>Run the command:</p>
 <pre><code class="language-bash">npm run dev-start
 </code></pre>
-<p>This should start a local development server on your machine at port 5002.</p>
+<p>This should start a local development server on your machine at port 5001.</p>
 <p>If you see output like below in your terminal, then you've successfully started a local dev server on your machine running the API. In case of any error or warnings logs, resolve them accordingly.</p>
 <pre><code class="language-bash">   2024-10-24T06:46:59.034Z is_db_connected: <span class="hljs-literal">true</span> 
    2024-10-24T06:46:59.038Z db_validation_passed: <span class="hljs-literal">true</span>
@@ -234,11 +231,11 @@ Run:</p>
    2024-10-24T06:46:59.239Z current_user: guest_user
    2024-10-24T06:46:59.299Z is_custom_profile: <span class="hljs-literal">true</span>
    2024-10-24T06:46:59.359Z custom_profile_name: customProfile
-   2024-10-24T06:46:59.418Z server_running_on_port: 5002
+   2024-10-24T06:46:59.418Z server_running_on_port: 5001
 </code></pre>
 </li>
 </ol>
-<h3 id="endpoints">Endpoints</h3>
+<h2 id="endpoints">Endpoints</h2>
 <ul>
 <li>You can send requests to the server using any client like POSTMAN.</li>
 <li>These are the available endpoints:</li>
@@ -259,7 +256,7 @@ Run:</p>
 </code></pre>
 <ul>
 <li>
-<h3 id="-regional-baseurl-search-with-filters"># Regional baseUrl Search with Filters</h3>
+<h3 id="regional-baseurl-search-with-filters">Regional baseUrl Search with Filters</h3>
 <p>You can enhance your regional search by using the <code>filters</code> query string. This allows you to apply specific criteria to narrow down search results.</p>
 <ul>
 <li>
@@ -268,8 +265,7 @@ Run:</p>
 <li>
 <p><strong>Example Endpoint</strong>: Below is an example of how the final API endpoint should look when filters are applied:
 <code>http://localhost:&lt;PORT&gt;/saleforce/api/v1/get-regional-base-url?region=&lt;region&gt;&amp;filters=&lt;filterKey1&gt;,&lt;filterKey2&gt;</code></p>
-<pre><code class="language-js"><span class="hljs-title class_">Replace</span> <span class="hljs-string">`&lt;filterKey1&gt;,&lt;filterKey2&gt;`</span> <span class="hljs-keyword">with</span> the relevant filter keys.  
-
+<pre><code class="language-js"><span class="hljs-title class_">Replace</span> <span class="hljs-string">`&lt;filterKey1&gt;,&lt;filterKey2&gt;`</span> <span class="hljs-keyword">with</span> the relevant filter keys.
 </code></pre>
 </li>
 <li>
@@ -362,8 +358,9 @@ Run:</p>
   <span class="hljs-string">&quot;use_proxy&quot;</span>: &lt;Boolean&gt;,
   <span class="hljs-string">&quot;stop_crawling_in&quot;</span>: &lt;Integer&gt;,
   <span class="hljs-string">&quot;profile_count_depth&quot;</span>: &lt;Integer&gt;,
+  <span class="hljs-string">&quot;max_page_limiter&quot;</span>: &lt;Integer&gt;,
   <span class="hljs-string">&quot;regional_property_total_count&quot;</span>: &lt;Integer&gt;,
-  <span class="hljs-string">&quot;_search_text&quot;</span>: &lt;String&gt;
+  <span class="hljs-string">&quot;_search_text&quot;</span>: &lt;String&gt; <span class="hljs-comment"># No need to use this field - instead filters can be used.</span>
 }
 </code></pre>
 </li>
@@ -389,8 +386,9 @@ Run:</p>
   <span class="hljs-string">&quot;use_proxy&quot;</span>: &lt;Boolean&gt;,
   <span class="hljs-string">&quot;stop_crawling_in&quot;</span>: &lt;Integer&gt;,
   <span class="hljs-string">&quot;profile_count_depth&quot;</span>: &lt;Integer&gt;,
+  <span class="hljs-string">&quot;max_page_limiter&quot;</span>: &lt;Integer&gt;,
   <span class="hljs-string">&quot;regional_property_total_count&quot;</span>: &lt;Integer&gt;,
-  <span class="hljs-string">&quot;_search_text&quot;</span>: &lt;String&gt;
+  <span class="hljs-string">&quot;_search_text&quot;</span>: &lt;String&gt; <span class="hljs-comment"># under implimentation - Not working at the moment </span>
 }
 </code></pre>
 </li>
@@ -498,10 +496,10 @@ Run:</p>
 </ul>
 </li>
 </ul>
-<h3 id="logs">Logs</h3>
+<h2 id="logs">Logs</h2>
 <p>Log files are located in <code>logs/*.log</code> (e.g., <code>error.log</code>, <code>info.log</code>, <code>warn.log</code>). These logs include system logs and runtime logs such as errors, warnings, failed and retried downloads, frequencies, invalid objects, and object <code>metadata</code>.</p>
-<h3 id="running-application">Running Application</h3>
-<h3 id="-testing"># Testing</h3>
+<h2 id="running-application">Running Application</h2>
+<h3 id="testing">Testing</h3>
 <pre><code class="language-bash">run `npm <span class="hljs-built_in">test</span>`
 </code></pre>
 <p>output example:</p>
@@ -530,17 +528,17 @@ Run:</p>
     Snapshots:   0 total
     Time:        8.484 s
 </code></pre>
-<h3 id="-development"># Development</h3>
+<h3 id="development">Development</h3>
 <p>To start the application in development mode run:</p>
 <pre><code class="language-bash">npm run dev-start
 </code></pre>
-<h3 id="-production"># Production</h3>
+<h3 id="production">Production</h3>
 <p>To start the application in production mode run:</p>
 <pre><code class="language-bash">npm start
 </code></pre>
-<h3 id="configurations">Configurations:</h3>
+<h2 id="configurations">Configurations:</h2>
 <p>A configuration layer has been added to easen the operation process. The configuration <code>.json</code> file is located in <code>configurations/configs.json</code></p>
-<h3 id="-below-are-the-configuration-settings-used-in-this-application"># Below are the configuration settings used in this application:</h3>
+<h3 id="below-are-the-configuration-settings-used-in-this-application">Below are the configuration settings used in this application:</h3>
 <pre><code class="language-js">  {
     <span class="hljs-string">&#x27;headless_mode&#x27;</span>, <span class="hljs-comment">// Boolean: Whether to run in headless mode or not.</span>
     <span class="hljs-string">&#x27;headless_custom_profile&#x27;</span>, <span class="hljs-comment">// String: Path to the custom headless browser profile.</span>
@@ -550,11 +548,12 @@ Run:</p>
     <span class="hljs-string">&#x27;save_to_cloud&#x27;</span>, <span class="hljs-comment">// Boolean: Save data to the cloud.</span>
     <span class="hljs-string">&#x27;stop_crawling_in&#x27;</span>, <span class="hljs-comment">// Integer: back_off value | min -&gt; 180000 milliseconds (3min) | max -&gt; 86400000 milliseconds (24hrs) - min is set if value is null/undefined</span>
     <span class="hljs-string">&#x27;profile_count_depth&#x27;</span>, <span class="hljs-comment">// Integer: Used to define the depth of profile processing.</span>
+    <span class="hljs-string">&#x27;max_page_limiter&#x27;</span>, <span class="hljs-comment">// Integer: Limits the number of endpoints processed by the profileSpider in parallel concurrently. If null or an empty string is provided, the system will calculate url count to be processed based on machine CPU count and memory (meaning 50 endpoints maybe processed per request at a given time)</span>
     <span class="hljs-string">&#x27;regional_property_total_count&#x27;</span>, <span class="hljs-comment">// Integer: Total count used to compute pagination | min -&gt; 30 (which is the number of urls on one page).</span>
-    <span class="hljs-string">&#x27;_search_text&#x27;</span> <span class="hljs-comment">// String: The search text used for filtering or querying data.</span>
+    <span class="hljs-string">&#x27;_search_text&#x27;</span> <span class="hljs-comment">// No need to use this field - instead filters can be used.</span>
   }
 </code></pre>
-<h3 id="configurations-details">Configurations details</h3>
+<h2 id="configurations-details">Configurations details</h2>
 <ol>
 <li>
 <p><strong><code>headless_custom_profile</code>:</strong></p>
@@ -612,6 +611,13 @@ Run:</p>
 </ul>
 </li>
 <li>
+<p><strong><code>max_page_limiter</code>:</strong></p>
+<ul>
+<li><strong>Type:</strong> Integer</li>
+<li><strong>Description:</strong> Limits the number of endpoints processed by the profileSpider in parallel concurrently. If null or an empty string is provided, the system will calculate url count to be processed based on machine CPU count and memory (meaning 50 endpoints maybe processed per request at a given time).</li>
+</ul>
+</li>
+<li>
 <p><strong><code>regional_property_total_count</code>:</strong></p>
 <ul>
 <li><strong>Type:</strong> Integer</li>
@@ -619,35 +625,27 @@ Run:</p>
 </ul>
 </li>
 <li>
-<p><strong><code>_search_text</code>:</strong></p>
-<ul>
-<li><strong>Type:</strong> String</li>
-<li><strong>Description:</strong> This configuration provides ability to customise search results for collecting regional urls. This setting if not null, will override the <code>req.query.region</code> query string from the cliet. see example below:
-<ul>
-<li>If this is the setting in <code>configs.json</code>  <code>&quot;_search_text&quot;: &quot;hotels in kampala&quot;</code> , the region value in the example below will be replaced from the below,</li>
-</ul>
-</li>
-</ul>
+<p><s><strong><code>_search_text</code>:</strong></s>
+<s>- <strong>Type:</strong> String</s>
+~~- <strong>Description:</strong> This configuration provides ability to customise search results for collecting regional urls. This setting if not null, will override the <s><code>req.query.region</code> query string from the cliet. see example below:</s>
+~~- If this is the setting in <code>configs.json</code>  <code>&quot;_search_text&quot;: &quot;hotels in kampala&quot;</code> , the region value in the example below will be replaced from the below, ~~
+~~<a href="http://localhost:5001/saleforce/api/v1/get-regional-base-url?region=amsterdam~~">http://localhost:5001/saleforce/api/v1/get-regional-base-url?region=amsterdam~~</a>
+to the below
+~~<a href="http://localhost:5001/saleforce/api/v1/get-regional-base-url?region=hotels+in+kampala~~">http://localhost:5001/saleforce/api/v1/get-regional-base-url?region=hotels+in+kampala~~</a></p>
 </li>
 </ol>
-<pre><code class="language-bash">  http://localhost:5002/saleforce/api/v1/get-regional-base-url?region=amsterdam
-
-</code></pre>
-<p>to the below</p>
-<pre><code class="language-bash"> http://localhost:5002/saleforce/api/v1/get-regional-base-url?region=hotels+<span class="hljs-keyword">in</span>+kampala
-</code></pre>
-<h3 id="note-1">Note:</h3>
+<h2 id="note-1">Note:</h2>
 <ul>
 <li>Ensure all configurations are correctly set in <code>configs.json</code> file before running the application.</li>
 <li>Modify these settings as per your runtime requirement.</li>
 <li>ALl configurations are required.</li>
 <li>For &lt;save_to_fs&gt;, &lt;save_to_db&gt; and &lt;save_to_cloud&gt;, all save options can never be false.</li>
 </ul>
-<h2 id="ui">UI</h2>
-<h3 id="overview">Overview</h3>
+<h1 id="react-ui-in-development">React UI (In Development)</h1>
+<h2 id="overview">Overview</h2>
 <p>React UI(rquires further development) This interface should provide you with a a simple organized way to interact with the application's features. (Still needs work and some endpoints have not been connected ie. sending a stop single)</p>
-<h3 id="features">Features</h3>
-<h3 id="installation">Installation</h3>
+<h2 id="features">Features</h2>
+<h2 id="installation">Installation</h2>
 <p>Starting up the UI should be done after the server is running. navigate to <code>/app_ui</code> and run the commands below:</p>
 <ol>
 <li><strong>Install Dependencies</strong>:</li>
@@ -735,7 +733,7 @@ Run:</p>
   api-1  | &gt; (2024-08-30T21:23:19.515Z): current_user: guest_user
   api-1  | &gt; (2024-08-30T21:23:19.515Z): is_custom_profile: <span class="hljs-literal">true</span>
   api-1  | &gt; (2024-08-30T21:23:19.515Z): custom_profile_name: customProfile
-  api-1  | &gt; (2024-08-30T21:23:19.515Z): server_running_on_port: 5002
+  api-1  | &gt; (2024-08-30T21:23:19.515Z): server_running_on_port: 5001
 </code></pre>
 <ul>
 <li>Examin the output if all looks good, you should be good to send request to the server.</li>
