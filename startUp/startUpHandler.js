@@ -58,6 +58,12 @@ async function starterLogger (port) {
   }
 }
 async function startServer (app, port, attempt = 1) {
+  devLogger(
+    `\n> ${
+      (attempt <= 1 && 'Starting server...') || 'Restarting server...'
+    } \n> Port: ${port} \n> Attempt: ${attempt}`,
+    'info'
+  )
   try {
     await new Promise((resolve, reject) => {
       const server = app.listen(port, async () => {
